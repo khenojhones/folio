@@ -6,6 +6,7 @@ pub mod vault;
 
 use commands::AppState;
 use std::sync::Mutex;
+use tauri::{Manager, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 use vault::{resolve_default_vault_path, VaultSession};
 
@@ -45,6 +46,20 @@ pub fn run() {
                 .with_denylist(&["capture"])
                 .build(),
         )
+        .on_window_event(|window, event| match (window.label(), event) {
+            ("main", WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed) => {
+                if let Some(cap) = window.app_handle().get_webview_window("capture") {
+                    let _ = cap.destroy();
+                }
+            }
+            ("capture", WindowEvent::CloseRequested { api, .. }) => {
+                if window.app_handle().get_webview_window("main").is_some() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+            _ => {}
+        })
         .setup(move |app| {
             if let Err(err) = hotkey::register_or_rebind_hotkey(app.handle(), &initial_hotkey) {
                 eprintln!("[folio] Warning: {err}");
