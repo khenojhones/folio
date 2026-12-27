@@ -459,11 +459,15 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     if (!minutes || minutes <= 0) return;
 
     const timeoutMs = minutes * 60_000;
-    let timerId = window.setTimeout(() => setLocked(true), timeoutMs);
+    const triggerLock = () => {
+      setLocked(true);
+      void client.lockApp?.().catch(() => {});
+    };
+    let timerId = window.setTimeout(triggerLock, timeoutMs);
 
     const resetTimer = () => {
       window.clearTimeout(timerId);
-      timerId = window.setTimeout(() => setLocked(true), timeoutMs);
+      timerId = window.setTimeout(triggerLock, timeoutMs);
     };
 
     const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const;
@@ -476,7 +480,7 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
         window.removeEventListener(evt, resetTimer);
       }
     };
-  }, [ready, locked, settings.local_lock.enabled, settings.local_lock.auto_lock_minutes]);
+  }, [client, ready, locked, settings.local_lock.enabled, settings.local_lock.auto_lock_minutes]);
 
   const activeTracker = useMemo(() => {
     if (activeRoute === 'briefing') return null;
@@ -1417,8 +1421,9 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
   const lockApp = useCallback(() => {
     if (settingsRef.current.local_lock.enabled) {
       setLocked(true);
+      void client.lockApp?.().catch(() => {});
     }
-  }, []);
+  }, [client]);
 
   const dismissStampHud = useCallback(() => {
     setStampHud(null);

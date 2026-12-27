@@ -331,6 +331,23 @@ pub fn verify_local_lock(state: State<'_, AppState>, passphrase: String) -> Resu
 }
 
 #[tauri::command]
+pub fn lock_app(state: State<'_, AppState>) -> Result<(), String> {
+    let enabled = {
+        let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+        let raw = queries::get_raw_setting(&session.db()?.conn, "local_lock")?;
+        raw.as_ref()
+            .and_then(|v| v.get("enabled"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    };
+    if enabled {
+        let mut locked = state.is_locked.lock().map_err(|_| "lock state poisoned".to_string())?;
+        *locked = true;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub fn clear_local_lock(state: State<'_, AppState>) -> Result<(), String> {
     let payload = serde_json::json!({
         "enabled": false,
@@ -375,9 +392,11 @@ pub fn set_global_hotkey(
     state: State<'_, AppState>,
     hotkey: String,
 ) -> Result<(), String> {
+    let trimmed = hotkey.trim().to_string();
+    crate::hotkey::register_or_rebind_hotkey(&app, &trimmed)?;
     let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
-    queries::set_setting(&session.db()?.conn, "global_hotkey", &Value::String(hotkey.clone()))?;
-    let _ = app.emit("folio://hotkey-changed", hotkey);
+    queries::set_setting(&session.db()?.conn, "global_hotkey", &Value::String(trimmed.clone()))?;
+    let _ = app.emit("folio://hotkey-changed", trimmed);
     Ok(())
 }
 

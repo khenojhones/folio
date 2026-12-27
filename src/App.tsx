@@ -1,4 +1,13 @@
 import { useEffect, useRef } from 'react';
+import { ItemInspector } from './components/inspector/ItemInspector';
+import { HtmlReportModal } from './components/modals/HtmlReportModal';
+import { NewTrackerModal } from './components/modals/NewTrackerModal';
+import { SettingsModal } from './components/modals/SettingsModal';
+import { TrackerSettingsModal } from './components/modals/TrackerSettingsModal';
+import { WorkingCalendarModal } from './components/modals/WorkingCalendarModal';
+import { CommandPalette } from './components/palette/CommandPalette';
+import { BatchLabelsPrintModal } from './components/print/BatchLabelsPrintModal';
+import { ClaimStubPrintModal } from './components/print/ClaimStubPrintModal';
 import { FirstRunSetupModal } from './components/shell/FirstRunSetupModal';
 import { LocalLockScreen } from './components/shell/LocalLockScreen';
 import { QuickCaptureBar } from './components/shell/QuickCaptureBar';
@@ -7,6 +16,11 @@ import { StampTicketHud } from './components/shell/StampTicketHud';
 import { StatusFooter } from './components/shell/StatusFooter';
 import { Topbar } from './components/shell/Topbar';
 import { UndoToast } from './components/shell/UndoToast';
+import { BriefingView } from './components/views/BriefingView';
+import { BulkActionBar } from './components/views/BulkActionBar';
+import { FilterStrip } from './components/views/FilterStrip';
+import { KanbanView } from './components/views/KanbanView';
+import { TableView } from './components/views/TableView';
 import { useFolio } from './state/folio-store';
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -14,6 +28,10 @@ function isEditableTarget(target: EventTarget | null): boolean {
   const tag = target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
   return target.isContentEditable;
+}
+
+function isTauriRuntime(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 export function App() {
@@ -32,9 +50,12 @@ export function App() {
     setActiveModal,
     setSelectedItemId,
     clearSelection,
+    refreshFromDisk,
+    lockApp,
   } = useFolio();
 
   const captureInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const currentInk = activeTracker?.ink ?? 'prussian';
 
   // Keep root data attributes synchronized with active theme, fountain ink, and density.
@@ -44,6 +65,50 @@ export function App() {
     root.setAttribute('data-ink', currentInk);
     root.setAttribute('data-density', settings.density);
   }, [settings.theme, currentInk, settings.density]);
+
+  // Listen to Tauri IPC events from the secondary Quick-Capture window and hotkey lock gate.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    const unlisteners: Array<() => void> = [];
+
+    void (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        const unlistenItems = await listen('folio://items-changed', () => {
+          void refreshFromDisk();
+        });
+        if (cancelled) {
+          unlistenItems();
+          return;
+        }
+        unlisteners.push(unlistenItems);
+
+        const unlistenUnlock = await listen('folio://prompt-unlock', () => {
+          lockApp();
+          window.setTimeout(() => {
+            document
+              .querySelector<HTMLInputElement>('[data-overlay="lock-screen"] input[type="password"]')
+              ?.focus();
+          }, 0);
+        });
+        if (cancelled) {
+          unlistenUnlock();
+          return;
+        }
+        unlisteners.push(unlistenUnlock);
+      } catch {
+        // Ignore outside desktop shell.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      for (const unlisten of unlisteners) {
+        unlisten();
+      }
+    };
+  }, [refreshFromDisk, lockApp]);
 
   // Global keyboard shortcuts (Ctrl+K, Ctrl+Z, N, /, Esc).
   useEffect(() => {
@@ -94,7 +159,9 @@ export function App() {
       }
 
       if (e.key === '/') {
-        const searchEl = document.querySelector<HTMLInputElement>('[data-folio-search="true"]');
+        const searchEl =
+          searchInputRef.current ??
+          document.querySelector<HTMLInputElement>('[data-folio-search="true"]');
         if (searchEl) {
           e.preventDefault();
           searchEl.focus();
@@ -124,6 +191,9 @@ export function App() {
     );
   }
 
+  const isBriefing = activeRoute === 'briefing' || !activeTracker;
+  const showKanban = !isBriefing && viewMode === 'kanban' && activeTracker.traits.pipeline;
+
   return (
     <div
       data-theme={settings.theme}
@@ -139,24 +209,9 @@ export function App() {
           <Topbar />
           <QuickCaptureBar inputRef={captureInputRef} />
 
-          {/* Wave 4 Slot: FilterStrip */}
-          <div data-slot="filter-strip" />
+          {!isBriefing && <FilterStrip searchInputRef={searchInputRef} />}
 
-          {/* Wave 4 Slot: Primary View (BriefingView / TableView / KanbanView) */}
-          <div
-            data-slot={
-              activeRoute === 'briefing'
-                ? 'briefing-view'
-                : viewMode === 'kanban' && activeTracker?.traits.pipeline
-                  ? 'kanban-view'
-                  : 'table-view'
-            }
-            className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-6 text-[13px] text-[var(--ink-tertiary)]"
-          >
-            {activeRoute === 'briefing'
-              ? "Today's Briefing view mounts here (Wave 3/4)."
-              : `${activeTracker?.name ?? 'Tracker'} ${viewMode} view mounts here (Wave 3/4).`}
-          </div>
+          {isBriefing ? <BriefingView /> : showKanban ? <KanbanView /> : <TableView />}
 
           <StatusFooter />
         </main>
@@ -174,11 +229,17 @@ export function App() {
         </svg>
       </button>
 
-      {/* Wave 4 Slots: BulkActionBar, ItemInspector, CommandPalette, Modals & Print Views */}
-      <div data-slot="bulk-action-bar" />
-      <div data-slot="item-inspector" />
-      <div data-slot="active-modal" data-modal-type={activeModal?.type ?? ''} />
-      <div data-slot="print-templates" />
+      {/* Overlays, Inspector, Modals & Print Views */}
+      {!isBriefing && <BulkActionBar />}
+      <ItemInspector />
+      <CommandPalette />
+      <NewTrackerModal />
+      <TrackerSettingsModal />
+      <SettingsModal />
+      <WorkingCalendarModal />
+      <HtmlReportModal />
+      <ClaimStubPrintModal />
+      <BatchLabelsPrintModal />
 
       {/* Bottom Floating HUDs */}
       <StampTicketHud />

@@ -1,10 +1,12 @@
 pub mod commands;
 pub mod crypto;
 pub mod db;
+pub mod hotkey;
 pub mod vault;
 
 use commands::AppState;
 use std::sync::Mutex;
+use tauri_plugin_global_shortcut::ShortcutState;
 use vault::{resolve_default_vault_path, VaultSession};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -18,15 +20,37 @@ pub fn run() {
         .and_then(|db| db::queries::get_raw_setting(&db.conn, "local_lock").ok().flatten())
         .and_then(|v| v.get("enabled").and_then(|b| b.as_bool()))
         .unwrap_or(false);
+    let initial_hotkey = session
+        .db()
+        .ok()
+        .and_then(|db| db::queries::get_raw_setting(&db.conn, "global_hotkey").ok().flatten())
+        .and_then(|v| v.as_str().map(str::to_string))
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| hotkey::DEFAULT_HOTKEY.to_string());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        hotkey::handle_hotkey_trigger(app);
+                    }
+                })
+                .build(),
+        )
+        .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_denylist(&["capture"])
                 .build(),
         )
+        .setup(move |app| {
+            if let Err(err) = hotkey::register_or_rebind_hotkey(app.handle(), &initial_hotkey) {
+                eprintln!("[folio] Warning: {err}");
+            }
+            Ok(())
+        })
         .manage(AppState {
             session: Mutex::new(session),
             is_locked: Mutex::new(initially_locked),
@@ -64,6 +88,7 @@ pub fn run() {
             commands::read_text_file,
             commands::set_local_lock,
             commands::verify_local_lock,
+            commands::lock_app,
             commands::clear_local_lock,
             commands::get_lock_state,
             commands::get_storage_diagnostics,

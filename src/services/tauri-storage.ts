@@ -129,6 +129,9 @@ export function createTauriStorageClient(): StorageClient {
     verifyLocalLock(passphrase: string): Promise<boolean> {
       return invoke<boolean>('verify_local_lock', { passphrase });
     },
+    lockApp(): Promise<void> {
+      return invoke<void>('lock_app');
+    },
     clearLocalLock(): Promise<void> {
       return invoke<void>('clear_local_lock');
     },

@@ -208,6 +208,7 @@ function createMockClient(seed?: {
       lockEnabled = true;
     }),
     verifyLocalLock: vi.fn(async (pass) => pass === '1234'),
+    lockApp: vi.fn(async () => {}),
     clearLocalLock: vi.fn(async () => {
       lockEnabled = false;
     }),
@@ -413,5 +414,40 @@ describe('folio-store', () => {
     expect(result.current.items.find((i) => i.id === item!.id)?.status_id).toBe('in_progress');
     const lastEvt = mock.getEvents().filter((e) => e.item_id === item!.id).at(-1);
     expect(lastEvt?.event_type).toBe('status_changed');
+  });
+
+  it('lockApp syncs Rust lock state via client.lockApp only when local lock is enabled', async () => {
+    const enabledMock = createMockClient({
+      settings: { setup_completed: true },
+      lockEnabled: true,
+    });
+    const enabledHook = renderHook(() => useFolio(), { wrapper: makeWrapper(enabledMock.client) });
+    await waitFor(() => expect(enabledHook.result.current.ready).toBe(true));
+
+    await act(async () => {
+      await enabledHook.result.current.unlockApp('1234');
+    });
+    expect(enabledHook.result.current.locked).toBe(false);
+
+    act(() => {
+      enabledHook.result.current.lockApp();
+    });
+    expect(enabledHook.result.current.locked).toBe(true);
+    expect(enabledMock.client.lockApp).toHaveBeenCalledTimes(1);
+
+    const disabledMock = createMockClient({
+      settings: { setup_completed: true },
+      lockEnabled: false,
+    });
+    const disabledHook = renderHook(() => useFolio(), {
+      wrapper: makeWrapper(disabledMock.client),
+    });
+    await waitFor(() => expect(disabledHook.result.current.ready).toBe(true));
+
+    act(() => {
+      disabledHook.result.current.lockApp();
+    });
+    expect(disabledHook.result.current.locked).toBe(false);
+    expect(disabledMock.client.lockApp).not.toHaveBeenCalled();
   });
 });

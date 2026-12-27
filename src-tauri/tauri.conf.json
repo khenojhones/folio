@@ -19,6 +19,20 @@
         "height": 820,
         "minWidth": 680,
         "minHeight": 520
+      },
+      {
+        "label": "capture",
+        "title": "Folio Quick Capture",
+        "url": "capture.html",
+        "width": 520,
+        "height": 112,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "center": true
       }
     ],
     "security": {

@@ -287,6 +287,7 @@ export interface StorageClient {
 
   setLocalLock(passphrase: string, autoLockMinutes: number): Promise<void>;
   verifyLocalLock(passphrase: string): Promise<boolean>;
+  lockApp?(): Promise<void>;
   clearLocalLock(): Promise<void>;
   getLockState(): Promise<LockState>;
 
