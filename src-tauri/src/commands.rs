@@ -1,0 +1,388 @@
+use crate::crypto::{self, LockState};
+use crate::db::queries::{
+    self, FtsSearchHit, Item, ItemEvent, PatchImportResult, Subtask, Tracker,
+};
+use crate::vault::{self, StorageDiagnostics, VaultInfo, VaultSession};
+use serde_json::{Map, Value};
+use std::path::Path;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, State};
+
+pub struct AppState {
+    pub session: Mutex<VaultSession>,
+    pub is_locked: Mutex<bool>,
+}
+
+#[tauri::command]
+pub fn get_vault_info(state: State<'_, AppState>) -> Result<VaultInfo, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    Ok(session.vault_info())
+}
+
+#[tauri::command]
+pub fn open_vault_folder(state: State<'_, AppState>) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    vault::open_vault_folder(&session.vault_path)
+}
+
+#[tauri::command]
+pub fn change_vault_folder(
+    state: State<'_, AppState>,
+    new_path: String,
+    mode: String,
+) -> Result<VaultInfo, String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    session.change_vault_folder(Path::new(&new_path), &mode)
+}
+
+#[tauri::command]
+pub fn check_vault_exists(path: String) -> Result<bool, String> {
+    Ok(Path::new(&path).join("core.sqlite").exists())
+}
+
+#[tauri::command]
+pub fn get_all_settings(state: State<'_, AppState>) -> Result<Map<String, Value>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::get_all_settings(&session.db()?.conn)
+}
+
+#[tauri::command]
+pub fn set_setting(
+    state: State<'_, AppState>,
+    key: String,
+    value_json: Value,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::set_setting(&session.db()?.conn, &key, &value_json)
+}
+
+#[tauri::command]
+pub fn list_trackers(
+    state: State<'_, AppState>,
+    include_deleted: bool,
+) -> Result<Vec<Tracker>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_trackers(&session.db()?.conn, include_deleted)
+}
+
+#[tauri::command]
+pub fn upsert_tracker(state: State<'_, AppState>, tracker: Tracker) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::upsert_tracker(&session.db()?.conn, &tracker)
+}
+
+#[tauri::command]
+pub fn soft_delete_tracker(
+    state: State<'_, AppState>,
+    id: String,
+    deleted_at_ms: i64,
+    now_iso: String,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::soft_delete_tracker(&session.db()?.conn, &id, deleted_at_ms, &now_iso)
+}
+
+#[tauri::command]
+pub fn restore_tracker(
+    state: State<'_, AppState>,
+    id: String,
+    now_iso: String,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::restore_tracker(&session.db()?.conn, &id, &now_iso)
+}
+
+#[tauri::command]
+pub fn list_items(
+    state: State<'_, AppState>,
+    tracker_id: String,
+    include_archived: bool,
+    include_deleted: bool,
+) -> Result<Vec<Item>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_items(
+        &session.db()?.conn,
+        &tracker_id,
+        include_archived,
+        include_deleted,
+    )
+}
+
+#[tauri::command]
+pub fn list_all_active_items(state: State<'_, AppState>) -> Result<Vec<Item>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_all_active_items(&session.db()?.conn)
+}
+
+#[tauri::command]
+pub fn create_item(
+    state: State<'_, AppState>,
+    item: Item,
+    initial_event: ItemEvent,
+) -> Result<Item, String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::create_item(&mut session.db_mut()?.conn, item, initial_event)
+}
+
+#[tauri::command]
+pub fn update_item(
+    state: State<'_, AppState>,
+    item: Item,
+    event: Option<ItemEvent>,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::update_item(&mut session.db_mut()?.conn, &item, event.as_ref())
+}
+
+#[tauri::command]
+pub fn bulk_update_items(
+    state: State<'_, AppState>,
+    items: Vec<Item>,
+    events: Vec<ItemEvent>,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::bulk_update_items(&mut session.db_mut()?.conn, &items, &events)
+}
+
+#[tauri::command]
+pub fn soft_delete_items(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    deleted_at_ms: i64,
+    now_iso: String,
+    actor_name: Option<String>,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::soft_delete_items(
+        &mut session.db_mut()?.conn,
+        &ids,
+        deleted_at_ms,
+        &now_iso,
+        actor_name.as_deref(),
+    )
+}
+
+#[tauri::command]
+pub fn restore_items(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    now_iso: String,
+    actor_name: Option<String>,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::restore_items(
+        &mut session.db_mut()?.conn,
+        &ids,
+        &now_iso,
+        actor_name.as_deref(),
+    )
+}
+
+#[tauri::command]
+pub fn list_subtasks(state: State<'_, AppState>, item_id: String) -> Result<Vec<Subtask>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_subtasks(&session.db()?.conn, &item_id)
+}
+
+#[tauri::command]
+pub fn upsert_subtask(state: State<'_, AppState>, subtask: Subtask) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::upsert_subtask(&session.db()?.conn, &subtask)
+}
+
+#[tauri::command]
+pub fn soft_delete_subtask(
+    state: State<'_, AppState>,
+    id: String,
+    deleted_at_ms: i64,
+    now_iso: String,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::soft_delete_subtask(&session.db()?.conn, &id, deleted_at_ms, &now_iso)
+}
+
+#[tauri::command]
+pub fn list_events(state: State<'_, AppState>, item_id: String) -> Result<Vec<ItemEvent>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_events(&session.db()?.conn, &item_id)
+}
+
+#[tauri::command]
+pub fn append_event(state: State<'_, AppState>, event: ItemEvent) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::append_event(&session.db()?.conn, &event)
+}
+
+#[tauri::command]
+pub fn search_fts(
+    state: State<'_, AppState>,
+    query: String,
+    tracker_id: Option<String>,
+) -> Result<Vec<FtsSearchHit>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::search_fts(&session.db()?.conn, &query, tracker_id.as_deref())
+}
+
+#[tauri::command]
+pub fn purge_trash_older_than(
+    state: State<'_, AppState>,
+    cutoff_epoch_ms: i64,
+) -> Result<usize, String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::purge_trash_older_than(&mut session.db_mut()?.conn, cutoff_epoch_ms)
+}
+
+#[tauri::command]
+pub fn export_folio_archive(
+    state: State<'_, AppState>,
+    dest_path: String,
+    passphrase: Option<String>,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    session.export_folio_archive(Path::new(&dest_path), passphrase.as_deref())
+}
+
+#[tauri::command]
+pub fn import_folio_archive(
+    state: State<'_, AppState>,
+    src_path: String,
+    passphrase: Option<String>,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    session.import_folio_archive(Path::new(&src_path), passphrase.as_deref())
+}
+
+#[tauri::command]
+pub fn export_patch_file(
+    state: State<'_, AppState>,
+    dest_path: String,
+    since_epoch_ms: i64,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    let exported_at = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
+    let patch = queries::export_patch(&session.db()?.conn, since_epoch_ms, &exported_at)?;
+    let json = serde_json::to_string_pretty(&patch)
+        .map_err(|e| format!("Failed to serialize patch file: {e}"))?;
+    std::fs::write(&dest_path, json).map_err(|e| format!("Failed to write patch file: {e}"))
+}
+
+#[tauri::command]
+pub fn import_patch_file(
+    state: State<'_, AppState>,
+    src_path: String,
+) -> Result<PatchImportResult, String> {
+    let raw = std::fs::read_to_string(&src_path)
+        .map_err(|e| format!("Failed to read patch file: {e}"))?;
+    let patch: queries::PatchFile = serde_json::from_str(&raw)
+        .map_err(|e| format!("Invalid patch file JSON: {e}"))?;
+    let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::import_patch(&mut session.db_mut()?.conn, &patch)
+}
+
+#[tauri::command]
+pub fn export_text_file(dest_path: String, content: String) -> Result<(), String> {
+    std::fs::write(&dest_path, content).map_err(|e| format!("Failed to write file: {e}"))
+}
+
+#[tauri::command]
+pub fn read_text_file(src_path: String) -> Result<String, String> {
+    std::fs::read_to_string(&src_path).map_err(|e| format!("Failed to read file: {e}"))
+}
+
+#[tauri::command]
+pub fn set_local_lock(
+    state: State<'_, AppState>,
+    passphrase: String,
+    auto_lock_minutes: i64,
+) -> Result<(), String> {
+    if passphrase.trim().is_empty() {
+        return Err("Passphrase cannot be empty".to_string());
+    }
+    let (salt_b64, verifier_b64) = crypto::hash_passphrase(&passphrase)?;
+    let payload = serde_json::json!({
+        "enabled": true,
+        "salt_b64": salt_b64,
+        "verifier_b64": verifier_b64,
+        "auto_lock_minutes": auto_lock_minutes.max(1)
+    });
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::set_raw_setting(&session.db()?.conn, "local_lock", &payload)
+}
+
+#[tauri::command]
+pub fn verify_local_lock(state: State<'_, AppState>, passphrase: String) -> Result<bool, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    let raw = queries::get_raw_setting(&session.db()?.conn, "local_lock")?;
+    let Some(obj) = raw.as_ref().and_then(|v| v.as_object()) else {
+        return Ok(false);
+    };
+    let enabled = obj.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !enabled {
+        return Ok(true);
+    }
+    let salt = obj.get("salt_b64").and_then(|v| v.as_str()).unwrap_or("");
+    let verifier = obj.get("verifier_b64").and_then(|v| v.as_str()).unwrap_or("");
+    let ok = crypto::verify_passphrase(&passphrase, salt, verifier);
+    if ok {
+        let mut locked = state.is_locked.lock().map_err(|_| "lock state poisoned".to_string())?;
+        *locked = false;
+    }
+    Ok(ok)
+}
+
+#[tauri::command]
+pub fn clear_local_lock(state: State<'_, AppState>) -> Result<(), String> {
+    let payload = serde_json::json!({
+        "enabled": false,
+        "auto_lock_minutes": 15
+    });
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::set_raw_setting(&session.db()?.conn, "local_lock", &payload)?;
+    let mut locked = state.is_locked.lock().map_err(|_| "lock state poisoned".to_string())?;
+    *locked = false;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_lock_state(state: State<'_, AppState>) -> Result<LockState, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    let raw = queries::get_raw_setting(&session.db()?.conn, "local_lock")?;
+    let enabled = raw
+        .as_ref()
+        .and_then(|v| v.get("enabled"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let auto_lock_minutes = raw
+        .as_ref()
+        .and_then(|v| v.get("auto_lock_minutes"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(15);
+    Ok(LockState {
+        enabled,
+        auto_lock_minutes,
+    })
+}
+
+#[tauri::command]
+pub fn get_storage_diagnostics(state: State<'_, AppState>) -> Result<StorageDiagnostics, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    session.storage_diagnostics()
+}
+
+#[tauri::command]
+pub fn set_global_hotkey(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    hotkey: String,
+) -> Result<(), String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::set_setting(&session.db()?.conn, "global_hotkey", &Value::String(hotkey.clone()))?;
+    let _ = app.emit("folio://hotkey-changed", hotkey);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn notify_items_changed(app: AppHandle) -> Result<(), String> {
+    app.emit("folio://items-changed", ())
+        .map_err(|e| format!("Failed to emit items-changed event: {e}"))
+}
