@@ -31,6 +31,12 @@ function formatBytes(bytes: number): string {
   return `${(kb / 1024).toFixed(2)} MB`;
 }
 
+function formatErr(err: unknown, fallback: string): string {
+  if (typeof err === 'string' && err.trim()) return err;
+  if (err instanceof Error && err.message.trim()) return err.message;
+  return fallback;
+}
+
 export function SettingsModal() {
   const {
     activeModal,
@@ -85,6 +91,7 @@ export function SettingsModal() {
     setPatchResult(null);
     setLockPin('');
     setLockConfirm('');
+    setBusy(false);
   }, [isOpen, requestedTab, settings.global_hotkey, settings.local_lock.auto_lock_minutes]);
 
   const loadTrash = useCallback(async () => {
@@ -120,7 +127,7 @@ export function SettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Action failed.',
+        text: formatErr(err, 'Action failed.'),
       });
     } finally {
       setBusy(false);
@@ -149,7 +156,7 @@ export function SettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Could not open folder picker.',
+        text: formatErr(err, 'Could not open folder picker.'),
       });
     }
   };
@@ -275,7 +282,7 @@ export function SettingsModal() {
       }
       const mins = Math.max(1, Number(autoLockMinutes) || 15);
       await client.setLocalLock(lockPin, mins);
-      await updateSettings('local_lock', { enabled: true, auto_lock_minutes: mins });
+      await refreshFromDisk();
       setLockPin('');
       setLockConfirm('');
       return 'Local Lock enabled.';
@@ -284,10 +291,7 @@ export function SettingsModal() {
   const handleClearLock = () =>
     runAction(async () => {
       await client.clearLocalLock();
-      await updateSettings('local_lock', {
-        enabled: false,
-        auto_lock_minutes: settings.local_lock.auto_lock_minutes,
-      });
+      await refreshFromDisk();
       return 'Local Lock removed.';
     });
 
@@ -309,7 +313,7 @@ export function SettingsModal() {
       } catch (err) {
         setFeedback({
           kind: 'err',
-          text: err instanceof Error ? err.message : 'Could not load storage diagnostics.',
+          text: formatErr(err, 'Could not load storage diagnostics.'),
         });
       }
     }

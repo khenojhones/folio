@@ -42,6 +42,12 @@ function slugFileName(name: string): string {
   return cleaned || 'tracker';
 }
 
+function formatErr(err: unknown, fallback: string): string {
+  if (typeof err === 'string' && err.trim()) return err;
+  if (err instanceof Error && err.message.trim()) return err.message;
+  return fallback;
+}
+
 export function TrackerSettingsModal() {
   const {
     activeModal,
@@ -91,6 +97,7 @@ export function TrackerSettingsModal() {
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
+    setBusy(false);
     if (!tracker) return;
     setName(tracker.name);
     setInk(tracker.ink);
@@ -206,7 +213,7 @@ export function TrackerSettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Failed to remap items.',
+        text: formatErr(err, 'Failed to remap items.'),
       });
     } finally {
       setBusy(false);
@@ -279,7 +286,7 @@ export function TrackerSettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Failed to export blueprint.',
+        text: formatErr(err, 'Failed to export blueprint.'),
       });
     }
   };
@@ -292,8 +299,9 @@ export function TrackerSettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Failed to archive tracker.',
+        text: formatErr(err, 'Failed to archive tracker.'),
       });
+    } finally {
       setBusy(false);
     }
   };
@@ -314,7 +322,7 @@ export function TrackerSettingsModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Could not save tracker settings.',
+        text: formatErr(err, 'Could not save tracker settings.'),
       });
     } finally {
       setBusy(false);

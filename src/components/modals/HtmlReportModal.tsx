@@ -14,6 +14,12 @@ function slugify(name: string): string {
   return cleaned || 'folio-report';
 }
 
+function formatErr(err: unknown, fallback: string): string {
+  if (typeof err === 'string' && err.trim()) return err;
+  if (err instanceof Error && err.message.trim()) return err.message;
+  return fallback;
+}
+
 export function HtmlReportModal() {
   const {
     activeModal,
@@ -40,6 +46,7 @@ export function HtmlReportModal() {
     const fallback = requestedTrackerId ?? activeTracker?.id ?? trackers[0]?.id ?? '';
     setSelectedTrackerId(fallback);
     setIncludeAudit(false);
+    setBusy(false);
     setFeedback(null);
   }, [isOpen, requestedTrackerId, activeTracker?.id, trackers]);
 
@@ -100,7 +107,7 @@ export function HtmlReportModal() {
     } catch (err) {
       setFeedback({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Failed to export HTML report.',
+        text: formatErr(err, 'Failed to export HTML report.'),
       });
     } finally {
       setBusy(false);

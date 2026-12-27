@@ -402,6 +402,72 @@ describe('Modals', () => {
     expect(saved.custom_fields.some((f) => f.label === 'Reference No.')).toBe(true);
   });
 
+  it('TrackerSettingsModal resets busy state after archiving a tracker so Save Changes stays enabled', async () => {
+    const trackerA = makeSampleTracker();
+    const trackerB = createTrackerFromPreset(
+      'software',
+      'Core API',
+      'prussian',
+      '2026-12-27T09:05:00+08:00'
+    );
+
+    const mock = createMockClient({ trackers: [trackerA, trackerB] });
+
+    function ReopenHarness() {
+      const { ready, setActiveModal } = useFolio();
+      if (!ready) return <div>loading</div>;
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: trackerA.id })}
+          >
+            Open A
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: trackerB.id })}
+          >
+            Open B
+          </button>
+          <TrackerSettingsModal />
+        </div>
+      );
+    }
+
+    render(
+      <FolioProvider client={mock.client}>
+        <ReopenHarness />
+      </FolioProvider>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open A' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Archive Tracker$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Archive/i }));
+
+    await waitFor(() => {
+      expect(mock.client.softDeleteTracker).toHaveBeenCalledWith(
+        trackerA.id,
+        expect.any(Number),
+        expect.any(String)
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open B' }));
+    const saveBtn = await screen.findByRole('button', { name: /^Save Changes$/i });
+    expect((saveBtn as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: /Saving\.\.\./i })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/^Name$/i), { target: { value: 'Core API v2' } });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(mock.client.upsertTracker).toHaveBeenCalledWith(
+        expect.objectContaining({ id: trackerB.id, name: 'Core API v2' })
+      );
+    });
+  });
+
   it('WorkingCalendarModal toggles weekdays, lunch break, adds partial-day suspension, and recalculates SLA', async () => {
     const tracker = makeSampleTracker();
     const item = makeSampleItem(tracker.id, 'review', {

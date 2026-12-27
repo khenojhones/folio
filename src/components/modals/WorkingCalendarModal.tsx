@@ -17,6 +17,12 @@ function makeHolidayId(): string {
   return `hol_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function formatErr(err: unknown, fallback: string): string {
+  if (typeof err === 'string' && err.trim()) return err;
+  if (err instanceof Error && err.message.trim()) return err.message;
+  return fallback;
+}
+
 export function WorkingCalendarModal() {
   const {
     activeModal,
@@ -65,6 +71,7 @@ export function WorkingCalendarModal() {
     setEntryEndDate('');
     setEntryStartTime('');
     setEntryEndTime('');
+    setBusy(false);
     setFeedback(null);
   }, [isOpen, settings.calendar_config]);
 
@@ -126,9 +133,7 @@ export function WorkingCalendarModal() {
       await recalculateCalendarSla(nextCalendar);
       handleClose();
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Failed to apply working calendar.'
-      );
+      setFeedback(formatErr(err, 'Failed to apply working calendar.'));
     } finally {
       setBusy(false);
     }
