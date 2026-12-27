@@ -30,6 +30,7 @@ pub struct StorageDiagnostics {
 
 struct VaultLock {
     path: PathBuf,
+    file: Option<std::fs::File>,
 }
 
 impl VaultLock {
@@ -37,6 +38,25 @@ impl VaultLock {
         fs::create_dir_all(vault_path)
             .map_err(|e| format!("Failed to create vault folder: {e}"))?;
         let lock_path = vault_path.join(LOCK_FILENAME);
+
+        #[cfg(target_os = "windows")]
+        let mut file = {
+            use std::os::windows::fs::OpenOptionsExt;
+            OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .share_mode(0)
+                .open(&lock_path)
+                .map_err(|_| {
+                    format!(
+                        "Vault at {} is already open in another Folio window",
+                        vault_path.display()
+                    )
+                })?
+        };
+
+        #[cfg(not(target_os = "windows"))]
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -47,18 +67,23 @@ impl VaultLock {
                     vault_path.display()
                 )
             })?;
+
         let _ = writeln!(
             file,
             "pid={} started={}",
             std::process::id(),
             chrono::Local::now().to_rfc3339()
         );
-        Ok(Self { path: lock_path })
+        Ok(Self {
+            path: lock_path,
+            file: Some(file),
+        })
     }
 }
 
 impl Drop for VaultLock {
     fn drop(&mut self) {
+        self.file.take();
         let _ = fs::remove_file(&self.path);
     }
 }
@@ -436,6 +461,26 @@ mod tests {
         let non_portable =
             resolve_default_vault_path_with_dirs(false, Some(exe_dir.path()), Some(docs_dir.path()));
         assert_eq!(non_portable, docs_dir.path().join("Folio_Vault"));
+    }
+
+    #[test]
+    fn test_vault_lock_recovers_from_stale_lockfile_and_blocks_live_second_instance() {
+        let dir = tempdir().unwrap();
+        let vault_path = dir.path().join("Folio_Vault");
+        std::fs::create_dir_all(&vault_path).unwrap();
+        let lock_path = vault_path.join(LOCK_FILENAME);
+        std::fs::write(&lock_path, b"pid=999999 started=2026-12-27T00:00:00+08:00\n").unwrap();
+
+        // Stale lockfile from a terminated process must not block opening.
+        let first = VaultSession::open_at(vault_path.clone(), false).unwrap();
+
+        // A second concurrent live instance must still be rejected.
+        assert!(VaultSession::open_at(vault_path.clone(), false).is_err());
+
+        // Dropping the first session removes the lockfile and allows reopening.
+        drop(first);
+        assert!(!lock_path.exists());
+        let _reopened = VaultSession::open_at(vault_path, false).unwrap();
     }
 
     #[test]
