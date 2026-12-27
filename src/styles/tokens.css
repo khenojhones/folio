@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Instrument Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.32, 1.28, 0.64, 1);
+}
+
+:root {
+  /* Light Mode — Warm Archival Vellum & Carbon Ink */
+  --bg-canvas: #f1efe9;          /* Recessed desk frame, sidebar rail */
+  --bg-surface: #ffffff;         /* Primary ledger workspace, cards */
+  --bg-subtle: #f8f7f3;          /* Table header, recessed inputs, tracks */
+  --bg-elevated: #ffffff;        /* Popovers, inspector, modals, HUD */
+  --bg-hover: #f4f2ec;           /* Row hover, ghost button hover */
+  --bg-active: #eae6dd;          /* Pressed tactile state */
+
+  /* Warm Hairline Borders & Specular Highlights */
+  --border-subtle: #ece9e1;      /* Row dividers, internal splits */
+  --border-default: #dfdbd1;     /* Controls, cards, inset workspace frame */
+  --border-strong: #c6c0b4;      /* Hover borders, active outlines */
+  --highlight-inner: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* Ink Hierarchy (WCAG AA+ >= 4.5:1 on primary & secondary) */
+  --ink-primary: #181715;        /* Deep carbon ink */
+  --ink-secondary: #57534c;      /* Warm graphite */
+  --ink-tertiary: #878176;       /* Muted pencil metadata */
+  --ink-inverse: #ffffff;
+
+  /* Default Ink Accent (Prussian Stamp Blue — overridden per tracker) */
+  --accent: #244cc8;
+  --accent-hover: #1c3da6;
+  --accent-soft: rgba(36, 76, 200, 0.09);
+  --accent-ring: rgba(36, 76, 200, 0.22);
+
+  /* Semantic SLA Tokens (Strictly reserved for SLA status — never decorative) */
+  --sla-ok-fg: #0e7449;
+  --sla-ok-bg: #e8f7f0;
+  --sla-ok-border: #bce6d2;
+
+  --sla-warn-fg: #9f5407;
+  --sla-warn-bg: #fef4e6;
+  --sla-warn-border: #f5d6a3;
+
+  --sla-breach-fg: #c62430;
+  --sla-breach-bg: #fdecef;
+  --sla-breach-border: #f6c2c8;
+
+  --sla-paused-fg: #57534c;
+  --sla-paused-bg: #f1efe9;
+  --sla-paused-border: #d4cfc3;
+
+  /* Density */
+  --row-height: 38px;
+
+  /* Warm Ambient + Crisp Contact Shadows */
+  --shadow-frame: 0 1px 3px rgba(24, 23, 21, 0.06), 0 0 0 1px rgba(24, 23, 21, 0.03);
+  --shadow-xs: 0 1px 2px rgba(24, 23, 21, 0.05);
+  --shadow-sm: 0 4px 10px -2px rgba(24, 23, 21, 0.08), 0 1px 2px rgba(24, 23, 21, 0.04);
+  --shadow-popover: 0 14px 34px -6px rgba(24, 23, 21, 0.14), 0 2px 6px rgba(24, 23, 21, 0.06);
+  --shadow-lg: 0 24px 52px -10px rgba(24, 23, 21, 0.22), 0 4px 14px rgba(24, 23, 21, 0.08);
+  --backdrop: rgba(24, 23, 21, 0.34);
+
+  /* Strict Z-Index Scale */
+  --z-sticky: 10;
+  --z-popover: 25;
+  --z-bulk: 30;
+  --z-inspector: 40;
+  --z-toast: 48;
+  --z-hud: 52;
+  --z-modal: 60;
+}
+
+[data-density="airy"] { --row-height: 44px; }
+
+/* Curated Per-Tracker Ink Accents (Light) */
+[data-ink="prussian"]   { --accent: #244cc8; --accent-hover: #1c3da6; --accent-soft: rgba(36, 76, 200, 0.09);  --accent-ring: rgba(36, 76, 200, 0.22); }
+[data-ink="indigo"]     { --accent: #5d3fd3; --accent-hover: #4a2fb8; --accent-soft: rgba(93, 63, 211, 0.09);  --accent-ring: rgba(93, 63, 211, 0.22); }
+[data-ink="pine"]       { --accent: #187556; --accent-hover: #125c44; --accent-soft: rgba(24, 117, 86, 0.09);  --accent-ring: rgba(24, 117, 86, 0.22); }
+[data-ink="terracotta"] { --accent: #c84b26; --accent-hover: #a63b1c; --accent-soft: rgba(200, 75, 38, 0.095); --accent-ring: rgba(200, 75, 38, 0.22); }
+[data-ink="plum"]       { --accent: #9b336b; --accent-hover: #7f2656; --accent-soft: rgba(155, 51, 107, 0.09); --accent-ring: rgba(155, 51, 107, 0.22); }
+
+[data-theme="dark"] {
+  /* Dark Mode — Warm Obsidian Studio & Chalk Ink */
+  --bg-canvas: #0f0f0e;
+  --bg-surface: #161614;
+  --bg-subtle: #1c1b19;
+  --bg-elevated: #201f1d;
+  --bg-hover: #252421;
+  --bg-active: #2e2c28;
+
+  --border-subtle: #252420;
+  --border-default: #312f2a;
+  --border-strong: #46433c;
+  --highlight-inner: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  --ink-primary: #f2f0eb;
+  --ink-secondary: #a7a196;
+  --ink-tertiary: #757067;
+  --ink-inverse: #141311;
+
+  --sla-ok-fg: #4ade80;
+  --sla-ok-bg: rgba(34, 197, 94, 0.13);
+  --sla-ok-border: rgba(34, 197, 94, 0.26);
+
+  --sla-warn-fg: #fbbf24;
+  --sla-warn-bg: rgba(245, 158, 11, 0.14);
+  --sla-warn-border: rgba(245, 158, 11, 0.28);
+
+  --sla-breach-fg: #fb7185;
+  --sla-breach-bg: rgba(244, 63, 94, 0.15);
+  --sla-breach-border: rgba(244, 63, 94, 0.30);
+
+  --sla-paused-fg: #a7a196;
+  --sla-paused-bg: rgba(167, 161, 150, 0.11);
+  --sla-paused-border: rgba(167, 161, 150, 0.24);
+
+  --shadow-frame: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.44);
+  --shadow-popover: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-lg: 0 26px 58px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --backdrop: rgba(0, 0, 0, 0.62);
+}
+
+/* Curated Per-Tracker Ink Accents (Dark) */
+[data-theme="dark"][data-ink="prussian"]   { --accent: #6c8eff; --accent-hover: #8ba6ff; --accent-soft: rgba(108, 142, 255, 0.15); --accent-ring: rgba(108, 142, 255, 0.30); }
+[data-theme="dark"][data-ink="indigo"]     { --accent: #9a82ff; --accent-hover: #b29fff; --accent-soft: rgba(154, 130, 255, 0.16); --accent-ring: rgba(154, 130, 255, 0.30); }
+[data-theme="dark"][data-ink="pine"]       { --accent: #3ecf9a; --accent-hover: #5ddab0; --accent-soft: rgba(62, 207, 154, 0.15);  --accent-ring: rgba(62, 207, 154, 0.28); }
+[data-theme="dark"][data-ink="terracotta"] { --accent: #f27a54; --accent-hover: #f59575; --accent-soft: rgba(242, 122, 84, 0.16);  --accent-ring: rgba(242, 122, 84, 0.30); }
+[data-theme="dark"][data-ink="plum"]       { --accent: #e879b4; --accent-hover: #ef95c5; --accent-soft: rgba(232, 121, 180, 0.15); --accent-ring: rgba(232, 121, 180, 0.30); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
