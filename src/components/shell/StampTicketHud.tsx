@@ -10,6 +10,7 @@ const TICK_MS = 40;
 export function StampTicketHud() {
   const { stampHud, settings, dismissStampHud, setActiveModal } = useFolio();
   const [remainingMs, setRemainingMs] = useState(DURATION_MS);
+  const remainingRef = useRef(DURATION_MS);
   const [paused, setPaused] = useState(false);
   const lastHudRef = useRef<StampHudState | null>(null);
   if (stampHud) lastHudRef.current = stampHud;
@@ -17,6 +18,7 @@ export function StampTicketHud() {
 
   useEffect(() => {
     if (!stampHud) return;
+    remainingRef.current = DURATION_MS;
     setRemainingMs(DURATION_MS);
     setPaused(false);
   }, [stampHud?.shownAtMs, stampHud?.itemId]);
@@ -24,15 +26,13 @@ export function StampTicketHud() {
   useEffect(() => {
     if (!stampHud || paused) return;
     const id = window.setInterval(() => {
-      setRemainingMs((prev) => {
-        const next = prev - TICK_MS;
-        if (next <= 0) {
-          window.clearInterval(id);
-          dismissStampHud();
-          return 0;
-        }
-        return next;
-      });
+      const next = Math.max(0, remainingRef.current - TICK_MS);
+      remainingRef.current = next;
+      setRemainingMs(next);
+      if (next <= 0) {
+        window.clearInterval(id);
+        dismissStampHud();
+      }
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [stampHud, paused, dismissStampHud]);

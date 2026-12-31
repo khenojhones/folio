@@ -103,19 +103,19 @@ export function TrackerSettingsModal() {
 
   useEffect(() => {
     setBusy(false);
-    if (!tracker) return;
-    setName(tracker.name);
-    setInk(tracker.ink);
-    setVocabulary({ ...tracker.vocabulary });
-    setTraits({ ...tracker.traits });
-    setStatuses(tracker.statuses.map((s) => ({ ...s })));
+    if (!isOpen || !liveTracker) return;
+    setName(liveTracker.name);
+    setInk(liveTracker.ink);
+    setVocabulary({ ...liveTracker.vocabulary });
+    setTraits({ ...liveTracker.traits });
+    setStatuses(liveTracker.statuses.map((s) => ({ ...s })));
     setSlaRules({
-      tiers: tracker.sla_rules.tiers.map((t) => ({ ...t })),
-      defaultTier: tracker.sla_rules.defaultTier,
-      warningPct: tracker.sla_rules.warningPct,
+      tiers: liveTracker.sla_rules.tiers.map((t) => ({ ...t })),
+      defaultTier: liveTracker.sla_rules.defaultTier,
+      warningPct: liveTracker.sla_rules.warningPct,
     });
     setCustomFields(
-      tracker.custom_fields.map((f) => ({
+      liveTracker.custom_fields.map((f) => ({
         ...f,
         ...(f.options ? { options: [...f.options] } : {}),
       }))
@@ -124,7 +124,7 @@ export function TrackerSettingsModal() {
     setRemapTargetId('');
     setConfirmArchive(false);
     setFeedback(null);
-  }, [tracker?.id]);
+  }, [isOpen, liveTracker?.id]);
 
   const activeItemCountByStatus = useMemo(() => {
     const counts: Record<string, number> = {};

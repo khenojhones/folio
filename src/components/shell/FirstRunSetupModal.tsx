@@ -1,5 +1,5 @@
 import { open } from '@tauri-apps/plugin-dialog';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_PRESETS, DEFAULT_CALENDAR_CONFIG, type PresetKey } from '../../core/presets';
 import type { CalendarConfig, ThemeMode, TraitFlags, TraitKey } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
@@ -95,6 +95,36 @@ export function FirstRunSetupModal({ open: isOpen = true }: FirstRunSetupModalPr
   const [stepIndex, setStepIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (vaultInfo?.vault_path) {
+      setVaultPathDisplay(vaultInfo.vault_path);
+    }
+  }, [vaultInfo?.vault_path]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const preset = BLUEPRINT_PRESETS.find((p) => p.key === 'office_sla');
+    setPurpose('office_sla');
+    setWorkspaceName('Office WIP & 3-7-20 SLA');
+    setTraits(preset ? { ...preset.traits } : { ...CUSTOM_DEFAULT_TRAITS });
+    setCalendar({
+      ...DEFAULT_CALENDAR_CONFIG,
+      ...settings.calendar_config,
+      work_days: [...(settings.calendar_config.work_days ?? DEFAULT_CALENDAR_CONFIG.work_days)],
+      holidays: [...(settings.calendar_config.holidays ?? [])],
+      lunch_break: settings.calendar_config.lunch_break
+        ? { ...settings.calendar_config.lunch_break }
+        : null,
+    });
+    setOperatorName(settings.active_operator ?? '');
+    setTheme(settings.theme);
+    setIncludeSamples(false);
+    setVaultPathDisplay(vaultInfo?.vault_path ?? 'Documents\\Folio_Vault');
+    setStepIndex(0);
+    setBusy(false);
+    setErrorMsg(null);
+  }, [isOpen]);
 
   const steps = useMemo<WizardStep[]>(
     () => [

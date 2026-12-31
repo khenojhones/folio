@@ -18,8 +18,7 @@
       <stop offset="100%" stop-color="#1A2129" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="116" height="116" rx="26" fill="#FAF7F2" stroke="#E6DFD4" stroke-width="2" />
-  <g transform="translate(12,12) scale(0.8)">
+  <g transform="translate(60 60) scale(1.12) translate(-61 -60)">
     <polygon points="31,98 51,88 51,108" fill="url(#pf-ink)" stroke="url(#pf-ink)" stroke-width="0.45" stroke-linejoin="round" />
     <polygon points="31,98 51,68 83,52 83,72 51,88" fill="url(#pf-clay)" stroke="url(#pf-clay)" stroke-width="0.45" stroke-linejoin="round" />
     <polygon points="31,42 51,52 51,68 31,98" fill="url(#pf-slate)" stroke="url(#pf-slate)" stroke-width="0.45" stroke-linejoin="round" />

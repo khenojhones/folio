@@ -118,7 +118,6 @@ export function LaunchSplash({ ready, theme }: LaunchSplashProps) {
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
-    let hideTimer: number | null = null;
     let startTs: number | null = null;
 
     const syncPoly = (
@@ -186,7 +185,6 @@ export function LaunchSplash({ ready, theme }: LaunchSplashProps) {
       const minMs = reduced ? 160 : 480;
       if (elapsed >= minMs && readyRef.current) {
         setPhase('hiding');
-        hideTimer = window.setTimeout(() => setPhase('gone'), reduced ? 80 : 260);
         return;
       }
 
@@ -196,8 +194,16 @@ export function LaunchSplash({ ready, theme }: LaunchSplashProps) {
     rafId = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(rafId);
-      if (hideTimer !== null) window.clearTimeout(hideTimer);
     };
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'hiding') return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setPhase('gone'), reduced ? 80 : 260);
+    return () => window.clearTimeout(timer);
   }, [phase]);
 
   if (phase === 'gone') return null;

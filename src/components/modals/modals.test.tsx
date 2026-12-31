@@ -14,7 +14,6 @@ import type {
 import { FolioProvider, useFolio, type ActiveModal } from '../../state/folio-store';
 import { HtmlReportModal } from './HtmlReportModal';
 import { NewTrackerModal } from './NewTrackerModal';
-import { OperatorPopover } from './OperatorPopover';
 import { SettingsModal } from './SettingsModal';
 import { TrackerSettingsModal } from './TrackerSettingsModal';
 import { WorkingCalendarModal } from './WorkingCalendarModal';
@@ -42,7 +41,6 @@ function createMockClient(seed?: MockSeed) {
   const settings: Record<string, unknown> = {
     setup_completed: true,
     calendar_config: structuredClone(DEFAULT_CALENDAR_CONFIG),
-    show_operator_switcher: true,
     operator_list: ['Maria S.', 'Juan D.'],
     active_operator: 'Maria S.',
     global_hotkey: 'Alt+Shift+Space',
@@ -198,10 +196,8 @@ function createMockClient(seed?: MockSeed) {
 
 function ModalHarness({
   initialModal,
-  showOperatorPopover,
 }: {
   initialModal: ActiveModal;
-  showOperatorPopover?: boolean;
 }) {
   const { ready, setActiveModal, activeModal } = useFolio();
 
@@ -222,7 +218,6 @@ function ModalHarness({
       <SettingsModal />
       <WorkingCalendarModal />
       <HtmlReportModal />
-      {showOperatorPopover && <OperatorPopover onClose={() => {}} />}
     </div>
   );
 }
@@ -617,35 +612,27 @@ describe('Modals', () => {
     expect(html).toContain('Created record D1-001');
   });
 
-  it('OperatorPopover switches active operator and adds/removes operator names', async () => {
-    const mock = createMockClient();
-    const onClose = vi.fn();
-
-    render(
-      <FolioProvider client={mock.client}>
-        <OperatorPopover onClose={onClose} />
-      </FolioProvider>
+  it('TrackerSettingsModal discards unsaved edits when cancelled and reopened on the same tracker', async () => {
+    const tracker = { ...makeSampleTracker(), name: 'Original Desk' };
+    renderWithModal(
+      { trackers: [tracker] },
+      { type: 'tracker_settings', trackerId: tracker.id }
     );
+    await openInitialModal();
 
-    const juanBtn = await screen.findByRole('button', { name: 'Juan D.' });
-    fireEvent.click(juanBtn);
+    const nameInput = screen.getByLabelText(/^Name$/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('Original Desk');
+    fireEvent.change(nameInput, { target: { value: 'Unsaved Edit' } });
+    expect(nameInput.value).toBe('Unsaved Edit');
 
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
     await waitFor(() => {
-      expect(mock.client.setSetting).toHaveBeenCalledWith('active_operator', 'Juan D.');
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Maria S.' }));
-    await waitFor(() => {
-      expect(mock.client.setSetting).toHaveBeenCalledWith('operator_list', ['Juan D.']);
+      expect(screen.getByTestId('active-modal-type').textContent).toBe('none');
     });
 
-    fireEvent.change(screen.getByPlaceholderText('Add name...'), {
-      target: { value: 'Elena R.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByTestId('open-initial-modal'));
     await waitFor(() => {
-      expect(mock.client.setSetting).toHaveBeenCalledWith('active_operator', 'Elena R.');
+      expect((screen.getByLabelText(/^Name$/i) as HTMLInputElement).value).toBe('Original Desk');
     });
   });
 });

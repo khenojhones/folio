@@ -44,6 +44,7 @@ export function SettingsModal() {
     settings,
     vaultInfo,
     trackers,
+    activeTracker,
     client,
     updateSettings,
     setActiveOperator,
@@ -330,10 +331,12 @@ export function SettingsModal() {
       subtitle="Saved on this device. No account or cloud sync required."
       onClose={handleClose}
       width={660}
+      height={560}
+      bodyClassName="flex-1 min-h-0 overflow-hidden flex flex-col"
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)]">
-            Folio v1.2.0
+            Folio v1.2.1
           </span>
           <button
             type="button"
@@ -345,12 +348,12 @@ export function SettingsModal() {
         </>
       }
     >
-      <div className="grid grid-cols-[164px_1fr] gap-4 max-[620px]:grid-cols-1">
+      <div className="grid grid-cols-[172px_1fr] flex-1 min-h-0 max-[620px]:flex max-[620px]:flex-col">
         {/* Left Navigation Sidebar */}
         <div
           role="tablist"
           aria-label="Settings sections"
-          className="flex flex-col gap-0.5 max-[620px]:flex-row max-[620px]:flex-wrap max-[620px]:pb-2 max-[620px]:border-b max-[620px]:border-[var(--border-subtle)] pr-1 max-[620px]:pr-0"
+          className="p-3 border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 overflow-y-auto flex flex-col gap-0.5 max-[620px]:flex-row max-[620px]:flex-wrap max-[620px]:border-r-0 max-[620px]:border-b max-[620px]:p-2.5 max-[620px]:shrink-0"
         >
           {TABS.map((t) => {
             const active = t.key === tab;
@@ -378,7 +381,7 @@ export function SettingsModal() {
         </div>
 
         {/* Right Content Pane */}
-        <div className="min-w-0 flex flex-col gap-3">
+        <div className="min-w-0 flex-1 overflow-y-auto p-4 flex flex-col gap-3">
 
       {/* Tab 1: General */}
       {tab === 'general' && (
@@ -676,31 +679,57 @@ export function SettingsModal() {
               </div>
             )}
           </div>
+
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
+              Read-Only HTML Report
+            </span>
+            <p className="text-[12px] text-[var(--ink-secondary)]">
+              Export a self-contained offline HTML summary with optional Chain of Custody log.
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!activeTracker && trackers.length === 0}
+                onClick={() =>
+                  setActiveModal({
+                    type: 'html_report',
+                    trackerId: activeTracker?.id,
+                  })
+                }
+                className="h-[28px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-50"
+              >
+                Export HTML Report...
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* Tab 3: Shared Desk */}
       {tab === 'shared_desk' && (
         <div role="tabpanel" className="flex flex-col gap-3">
-          <div className="p-3 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 flex flex-col gap-1.5">
-            <label className="flex items-center justify-between gap-3 cursor-pointer">
-              <div>
-                <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
-                  Show active staff switcher in topbar
-                </div>
-                <div className="text-[11.5px] text-[var(--ink-tertiary)]">
-                  Great for shared front-desk PCs — stamps history logs and claim stubs with who is on duty.
-                </div>
+          <div className="p-3 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
+                Active Staff
               </div>
-              <input
-                type="checkbox"
-                checked={settings.show_operator_switcher}
-                onChange={(e) =>
-                  void updateSettings('show_operator_switcher', e.target.checked)
-                }
-                className="w-4 h-4 shrink-0 accent-[var(--accent)]"
-              />
-            </label>
+              <div className="text-[13px] font-medium text-[var(--ink-primary)] truncate">
+                {settings.active_operator || 'Not set'}
+              </div>
+              <div className="text-[11.5px] text-[var(--ink-tertiary)]">
+                Stamps activity logs and printed claim stubs with who is on duty.
+              </div>
+            </div>
+            {settings.active_operator && (
+              <button
+                type="button"
+                onClick={() => void setActiveOperator('')}
+                className="h-[28px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] shrink-0"
+              >
+                Clear
+              </button>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -731,23 +760,53 @@ export function SettingsModal() {
               </button>
             </div>
             <div className="flex flex-col gap-1">
-              {settings.operator_list.map((op) => (
-                <div
-                  key={op}
-                  className="h-[32px] px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between text-[12.5px]"
-                >
-                  <span className="text-[var(--ink-primary)]">{op}</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveOperator(op)}
-                    className="text-[11px] text-[var(--ink-tertiary)] hover:text-[var(--sla-breach-fg)]"
+              {settings.operator_list.map((op) => {
+                const isActive = settings.active_operator === op;
+                return (
+                  <div
+                    key={op}
+                    className={[
+                      'h-[34px] px-2.5 rounded-[6px] border flex items-center justify-between gap-2 text-[12.5px] transition-colors duration-[110ms]',
+                      isActive
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]',
+                    ].join(' ')}
                   >
-                    Remove
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => void setActiveOperator(op)}
+                      className="flex-1 min-w-0 text-left flex items-center gap-2 text-[var(--ink-primary)]"
+                    >
+                      <span className="truncate font-medium">{op}</span>
+                      {isActive && (
+                        <span className="text-[10.5px] font-medium text-[var(--accent)] shrink-0">
+                          Active
+                        </span>
+                      )}
+                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!isActive && (
+                        <button
+                          type="button"
+                          onClick={() => void setActiveOperator(op)}
+                          className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                        >
+                          Set active
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveOperator(op)}
+                        className="text-[11px] text-[var(--ink-tertiary)] hover:text-[var(--sla-breach-fg)]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
               {settings.operator_list.length === 0 && (
-                <p className="text-[12px] text-[var(--ink-tertiary)]">No operators added yet.</p>
+                <p className="text-[12px] text-[var(--ink-tertiary)]">No staff members added yet.</p>
               )}
             </div>
           </div>

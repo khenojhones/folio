@@ -1335,7 +1335,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
 
       const createdTrackers: Tracker[] = [];
       let selectedProfileKeys: string[] = [];
-      let showOperatorSwitcher = false;
 
       if (payload.preset) {
         selectedProfileKeys = [payload.preset];
@@ -1356,7 +1355,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
           tracker.sort_order = 0;
           await client.upsertTracker(tracker);
           createdTrackers.push(tracker);
-          showOperatorSwitcher = customTraits.physical && customTraits.sla;
         } else {
           const preset = BLUEPRINT_PRESETS.find((p) => p.key === payload.preset);
           if (preset) {
@@ -1371,9 +1369,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
             tracker.sort_order = 0;
             await client.upsertTracker(tracker);
             createdTrackers.push(tracker);
-            showOperatorSwitcher =
-              payload.preset === 'office_sla' ||
-              (effectiveTraits.physical && effectiveTraits.sla);
           }
         }
       } else {
@@ -1382,7 +1377,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
             ? payload.profiles
             : (['personal'] as PresetKey[]);
         selectedProfileKeys = selected;
-        showOperatorSwitcher = selected.includes('office_sla');
         for (let i = 0; i < selected.length; i++) {
           const key = selected[i];
           const preset = BLUEPRINT_PRESETS.find((p) => p.key === key);
@@ -1459,7 +1453,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
         client.setSetting('theme', payload.theme),
         client.setSetting('active_operator', operator),
         client.setSetting('operator_list', operatorList),
-        client.setSetting('show_operator_switcher', showOperatorSwitcher),
         client.setSetting('last_active_tracker_id', lastActiveTrackerId),
       ];
       if (payload.calendarConfig) {
@@ -1474,7 +1467,6 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
         theme: payload.theme,
         active_operator: operator,
         operator_list: operatorList,
-        show_operator_switcher: showOperatorSwitcher,
         last_active_tracker_id: lastActiveTrackerId,
         calendar_config: payload.calendarConfig ?? prev.calendar_config,
       }));

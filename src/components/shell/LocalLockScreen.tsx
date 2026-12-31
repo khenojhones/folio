@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useFolio } from '../../state/folio-store';
 import { FolioLogo } from '../shared/FolioLogo';
 import { useAnimatedPresence } from '../shared/useAnimatedPresence';
@@ -14,6 +14,12 @@ export function LocalLockScreen({ open = true }: LocalLockScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
+  useEffect(() => {
+    setPassphrase('');
+    setError(null);
+    setChecking(false);
+  }, [open]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!passphrase) return;
@@ -24,6 +30,9 @@ export function LocalLockScreen({ open = true }: LocalLockScreenProps) {
       if (!ok) {
         setError('Incorrect PIN or passphrase. Please try again.');
         setPassphrase('');
+      } else {
+        setPassphrase('');
+        setError(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to verify passphrase.');
@@ -54,9 +63,7 @@ export function LocalLockScreen({ open = true }: LocalLockScreenProps) {
       >
         <div className="p-5 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
-              <FolioLogo size={26} theme={settings.theme} />
-            </span>
+            <FolioLogo size={36} theme={settings.theme} />
             <div>
               <h2
                 id="lock-screen-title"

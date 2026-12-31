@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { getTrackerItemLabels } from '../../core/presets';
 import { useFolio, type WorkspacePage } from '../../state/folio-store';
 import { SettingsIcon } from '../shared/SettingsIcon';
-import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 function PageIcon({ page }: { page: WorkspacePage }) {
   switch (page) {
@@ -61,31 +60,9 @@ export function Topbar() {
   const {
     activePage,
     activeTracker,
-    trackers,
-    settings,
-    setActiveOperator,
     setActiveModal,
     setSidebarOpen,
   } = useFolio();
-
-  const [operatorMenuOpen, setOperatorMenuOpen] = useState(false);
-  const { mounted: staffMounted, exiting: staffExiting } = useAnimatedPresence(operatorMenuOpen, 120);
-  const [newOperatorName, setNewOperatorName] = useState('');
-  const operatorPopoverRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!operatorMenuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (
-        operatorPopoverRef.current &&
-        !operatorPopoverRef.current.contains(e.target as Node)
-      ) {
-        setOperatorMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [operatorMenuOpen]);
 
   const { singular, plural } = getTrackerItemLabels(activeTracker);
 
@@ -107,14 +84,6 @@ export function Topbar() {
         return "Today's Briefing";
     }
   }, [activePage, plural]);
-
-  const handleAddOperator = async () => {
-    const trimmed = newOperatorName.trim();
-    if (!trimmed) return;
-    await setActiveOperator(trimmed);
-    setNewOperatorName('');
-    setOperatorMenuOpen(false);
-  };
 
   return (
     <header className="no-print h-[48px] shrink-0 px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
@@ -139,126 +108,6 @@ export function Topbar() {
 
       {/* Right: Secondary Controls + Far-Right Primary New Item Trigger */}
       <div className="flex items-center gap-1.5 shrink-0">
-        {settings.show_operator_switcher && (
-          <div className="relative" ref={operatorPopoverRef}>
-            <button
-              type="button"
-              onClick={() => setOperatorMenuOpen((v) => !v)}
-              className="h-[28px] px-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
-            >
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true">
-                <circle cx="8" cy="5.5" r="2.6" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M2.8 13.5C3.5 10.9 5.5 9.6 8 9.6C10.5 9.6 12.5 10.9 13.2 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <span className="text-[var(--ink-primary)] max-w-[110px] truncate">
-                {settings.active_operator || 'Select staff'}
-              </span>
-              <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-
-            {staffMounted && (
-              <div
-                data-overlay="popover"
-                className={[
-                  'absolute right-0 top-[calc(100%+6px)] z-[var(--z-popover)] min-w-[216px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1.5',
-                  staffExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
-                ].join(' ')}
-              >
-                <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-                  Active Staff
-                </div>
-                <div className="flex flex-col gap-0.5 max-h-[180px] overflow-y-auto">
-                  {settings.operator_list.map((op) => (
-                    <button
-                      key={op}
-                      type="button"
-                      onClick={() => {
-                        void setActiveOperator(op);
-                        setOperatorMenuOpen(false);
-                      }}
-                      className={[
-                        'w-full px-2 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center justify-between transition-colors duration-[110ms]',
-                        settings.active_operator === op
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                          : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]',
-                      ].join(' ')}
-                    >
-                      <span className="truncate">{op}</span>
-                      {settings.active_operator === op && (
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </button>
-                  ))}
-                  {settings.operator_list.length === 0 && (
-                    <div className="px-2 py-1.5 text-[12px] text-[var(--ink-tertiary)]">
-                      No staff names saved yet.
-                    </div>
-                  )}
-                </div>
-                <div className="mt-1.5 pt-1.5 border-t border-[var(--border-subtle)] flex gap-1">
-                  <input
-                    type="text"
-                    value={newOperatorName}
-                    onChange={(e) => setNewOperatorName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleAddOperator();
-                      }
-                    }}
-                    placeholder="Add name..."
-                    className="flex-1 min-w-0 h-[28px] px-2 rounded-[6px] text-[12px] bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--ink-primary)] placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleAddOperator()}
-                    className="h-[28px] px-2 rounded-[6px] text-[11.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] transition-colors duration-[110ms]"
-                  >
-                    Set
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOperatorMenuOpen(false);
-                    setActiveModal({ type: 'app_settings', tab: 'shared_desk' });
-                  }}
-                  className="mt-1 w-full px-2 py-1 rounded-[5px] text-left text-[11.5px] text-[var(--ink-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-secondary)]"
-                >
-                  Manage staff...
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* HTML Report */}
-        <button
-          type="button"
-          onClick={() =>
-            setActiveModal({
-              type: 'html_report',
-              trackerId:
-                trackers.length > 1 && activePage === 'briefing'
-                  ? undefined
-                  : activeTracker?.id,
-            })
-          }
-          title="Export read-only HTML report"
-          aria-label="Export HTML report"
-          className="h-[28px] px-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
-        >
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4 2H9.5L12.5 5V14H4V2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-            <path d="M6.5 9.5H10M6.5 11.5H9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-          <span className="max-[720px]:hidden">Report</span>
-        </button>
-
         {/* Workspace Settings */}
         {activeTracker && (
           <button

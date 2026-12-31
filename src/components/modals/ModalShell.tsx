@@ -8,6 +8,8 @@ export interface ModalShellProps {
   onClose: () => void;
   footer?: ReactNode;
   width?: number | string;
+  height?: number | string;
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -18,6 +20,8 @@ export function ModalShell({
   onClose,
   footer,
   width = 500,
+  height,
+  bodyClassName,
   children,
 }: ModalShellProps) {
   const titleId = useId();
@@ -39,6 +43,8 @@ export function ModalShell({
   if (!mounted) return null;
 
   const resolvedWidth = typeof width === 'number' ? `${width}px` : width;
+  const resolvedHeight =
+    height === undefined ? undefined : typeof height === 'number' ? `${height}px` : height;
 
   return (
     <div
@@ -58,7 +64,7 @@ export function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        style={{ width: resolvedWidth }}
+        style={resolvedHeight ? { width: resolvedWidth, height: resolvedHeight } : { width: resolvedWidth }}
         className={[
           'max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden',
           exiting ? 'animate-modal-out' : 'animate-modal-in',
@@ -97,7 +103,11 @@ export function ModalShell({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3.5">
+        <div
+          className={
+            bodyClassName ?? 'flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3.5'
+          }
+        >
           {children}
         </div>
 

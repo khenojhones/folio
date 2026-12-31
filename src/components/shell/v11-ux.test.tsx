@@ -7,6 +7,8 @@ import { NewItemModal } from '../modals/NewItemModal';
 import { SettingsModal } from '../modals/SettingsModal';
 import { FolioLogo } from '../shared/FolioLogo';
 import { FirstRunSetupModal } from './FirstRunSetupModal';
+import { LaunchSplash } from './LaunchSplash';
+import { LocalLockScreen } from './LocalLockScreen';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { UndoToast } from './UndoToast';
@@ -20,6 +22,7 @@ function createMockClient(seed?: {
   settings?: Partial<AppSettings>;
   trackers?: Tracker[];
   items?: Item[];
+  lockEnabled?: boolean;
 }) {
   const settings: Record<string, unknown> = {
     setup_completed: true,
@@ -89,7 +92,7 @@ function createMockClient(seed?: {
     setLocalLock: vi.fn(async () => {}),
     verifyLocalLock: vi.fn(async () => true),
     clearLocalLock: vi.fn(async () => {}),
-    getLockState: vi.fn(async () => ({ enabled: false, auto_lock_minutes: 15 })),
+    getLockState: vi.fn(async () => ({ enabled: seed?.lockEnabled ?? false, auto_lock_minutes: 15 })),
     getStorageDiagnostics: vi.fn(async () => ({
       vault_path: vaultInfo.vault_path,
       db_path: vaultInfo.db_path,
@@ -230,9 +233,12 @@ describe('v1.1.0 UX flows', () => {
     expect(mock.client.setSetting).toHaveBeenCalledWith('setup_completed', true);
   });
 
-  it('Topbar omits Theme/Density/Calendar controls and places New item button on the far right', async () => {
+  it('Topbar omits Theme/Density/Calendar/Staff/Report controls and places New item button on the far right', async () => {
     const office = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2026-12-28T09:00:00+08:00');
-    const mock = createMockClient({ trackers: [office] });
+    const mock = createMockClient({
+      trackers: [office],
+      settings: { show_operator_switcher: true, active_operator: 'Maria S.', operator_list: ['Maria S.'] },
+    });
 
     render(
       <FolioProvider client={mock.client}>
@@ -244,6 +250,9 @@ describe('v1.1.0 UX flows', () => {
     expect(screen.queryByRole('button', { name: /Toggle color theme/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Toggle row density/i })).toBeNull();
     expect(screen.queryByTitle(/Working calendar/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Maria S\./i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Export HTML report/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Workspace settings/i })).toBeTruthy();
 
     const headerButtons = screen.getAllByRole('button');
     const lastBtn = headerButtons[headerButtons.length - 1];
@@ -347,26 +356,177 @@ describe('v1.1.0 UX flows', () => {
     });
   });
 
-  it('FolioLogo renders the 4-plane Pure Facet monogram and Topbar uses Staff copy (not Operator)', async () => {
+  it('FolioLogo renders only the 4-plane Pure Facet symbol and Settings hosts fixed-height Active Staff & HTML Report', async () => {
     const { container } = render(<FolioLogo size={24} theme="light" />);
     expect(container.querySelectorAll('polygon')).toHaveLength(4);
+    expect(container.querySelectorAll('rect')).toHaveLength(0);
 
     cleanup();
     const office = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2026-12-28T09:00:00+08:00');
     const mock = createMockClient({
       trackers: [office],
-      settings: { show_operator_switcher: true, active_operator: 'Maria S.', operator_list: ['Maria S.'] },
+      settings: {
+        show_operator_switcher: true,
+        active_operator: 'Maria S.',
+        operator_list: ['Maria S.', 'Juan D.'],
+      },
     });
+
+    function Harness() {
+      const { ready, activeModal, setActiveModal } = useFolio();
+      if (!ready) return null;
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => setActiveModal({ type: 'app_settings', tab: 'shared_desk' })}
+          >
+            Open Shared Desk
+          </button>
+          <div data-testid="active-modal-type">{activeModal?.type ?? 'none'}</div>
+          <SettingsModal />
+        </div>
+      );
+    }
 
     render(
       <FolioProvider client={mock.client}>
-        <Topbar />
+        <Harness />
       </FolioProvider>
     );
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Maria S\./i })).toBeTruthy());
-    expect(screen.queryByText(/Operator:/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Maria S\./i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Shared Desk' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.style.height).toBe('560px');
     expect(screen.getByText('Active Staff')).toBeTruthy();
+    expect(screen.queryByText(/No operators added yet/i)).toBeNull();
+    expect(screen.queryByText(/Show active staff switcher in topbar/i)).toBeNull();
+
+    // Select Juan D. as active staff
+    fireEvent.click(screen.getByRole('button', { name: 'Set active' }));
+    await waitFor(() => {
+      expect(mock.client.setSetting).toHaveBeenCalledWith('active_operator', 'Juan D.');
+    });
+
+    // Clear active staff
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => {
+      expect(mock.client.setSetting).toHaveBeenCalledWith('active_operator', null);
+    });
+
+    // Export HTML Report lives in Vault & Backups tab
+    fireEvent.click(screen.getByRole('tab', { name: /Vault & Backups/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Export HTML Report/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('active-modal-type').textContent).toBe('html_report');
+    });
+  });
+
+  it('LocalLockScreen clears PIN after successful unlock and reopens empty when re-locked', async () => {
+    const mock = createMockClient({ settings: { setup_completed: true }, lockEnabled: true });
+
+    function Harness() {
+      const { ready, locked, lockApp } = useFolio();
+      if (!ready) return null;
+      return (
+        <div>
+          <button type="button" onClick={lockApp}>
+            Lock Now
+          </button>
+          <LocalLockScreen open={locked} />
+        </div>
+      );
+    }
+
+    render(
+      <FolioProvider client={mock.client}>
+        <Harness />
+      </FolioProvider>
+    );
+
+    const input1 = (await screen.findByLabelText('PIN or passphrase')) as HTMLInputElement;
+    fireEvent.change(input1, { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock Folio' }));
+
+    await waitFor(() => {
+      expect(mock.client.verifyLocalLock).toHaveBeenCalledWith('1234');
+    });
+
+    // Re-lock and confirm input is empty (no retained PIN)
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lock Now' }));
+    await waitFor(() => {
+      const input2 = screen.getByLabelText('PIN or passphrase') as HTMLInputElement;
+      expect(input2.value).toBe('');
+    });
+  });
+
+  it('FirstRunSetupModal resets to step 1 when closed and reopened', async () => {
+    const mock = createMockClient({ settings: { setup_completed: true } });
+
+    function Harness({ open }: { open: boolean }) {
+      const { ready } = useFolio();
+      if (!ready) return null;
+      return <FirstRunSetupModal open={open} />;
+    }
+
+    const { rerender } = render(
+      <FolioProvider client={mock.client}>
+        <Harness open={true} />
+      </FolioProvider>
+    );
+
+    expect(await screen.findByText('What will you use Folio for?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Which tools should be active?')).toBeTruthy();
+
+    rerender(
+      <FolioProvider client={mock.client}>
+        <Harness open={false} />
+      </FolioProvider>
+    );
+    rerender(
+      <FolioProvider client={mock.client}>
+        <Harness open={true} />
+      </FolioProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('What will you use Folio for?')).toBeTruthy();
+    });
+  });
+
+  it('LaunchSplash unmounts cleanly after ready becomes true', async () => {
+    vi.useFakeTimers();
+    let frameCb: FrameRequestCallback | null = null;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      frameCb = cb;
+      return 1;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    try {
+      render(<LaunchSplash ready={true} theme="light" />);
+      expect(screen.getByTestId('launch-splash')).toBeTruthy();
+
+      // First frame sets startTs=0, second frame advances past 480ms min duration -> 'hiding'
+      await act(async () => {
+        frameCb?.(0);
+      });
+      await act(async () => {
+        frameCb?.(600);
+      });
+
+      // Advance past 260ms hide transition -> 'gone' (unmounted)
+      await act(async () => {
+        vi.advanceTimersByTime(320);
+      });
+
+      expect(screen.queryByTestId('launch-splash')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

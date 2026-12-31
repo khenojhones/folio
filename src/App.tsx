@@ -208,20 +208,6 @@ export function App() {
     undoLastAction,
   ]);
 
-  if (!ready) {
-    return (
-      <div
-        data-theme={settings.theme}
-        className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--ink-tertiary)] flex flex-col font-sans antialiased"
-      >
-        <WindowTitlebar />
-        <div className="flex-1 flex items-center justify-center text-[13px]">
-          Opening Folio...
-        </div>
-      </div>
-    );
-  }
-
   const showBulkBar = activePage === 'all' || activePage === 'print_queue';
 
   return (
@@ -233,75 +219,83 @@ export function App() {
     >
       <WindowTitlebar />
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <Sidebar />
+      {ready ? (
+        <>
+          <div className="flex-1 min-h-0 flex overflow-hidden">
+            <Sidebar />
 
-        {/* Inset Ledger Workspace Frame */}
-        <div className="flex-1 min-w-0 h-full p-[6px] pt-0 pl-0 max-[860px]:p-0 flex flex-col">
-          <main className="flex-1 min-h-0 rounded-[10px] max-[860px]:rounded-none border border-[var(--border-default)] max-[860px]:border-0 bg-[var(--bg-surface)] shadow-[var(--shadow-frame)] flex flex-col overflow-hidden">
-            <Topbar />
+            {/* Inset Ledger Workspace Frame */}
+            <div className="flex-1 min-w-0 h-full p-[6px] pt-0 pl-0 max-[860px]:p-0 flex flex-col">
+              <main className="flex-1 min-h-0 rounded-[10px] max-[860px]:rounded-none border border-[var(--border-default)] max-[860px]:border-0 bg-[var(--bg-surface)] shadow-[var(--shadow-frame)] flex flex-col overflow-hidden">
+                <Topbar />
 
-            <div
-              key={`${activeTracker?.id ?? ''}-${activePage}`}
-              className="flex-1 min-h-0 flex flex-col animate-view-in"
-            >
-              {activePage === 'briefing' && <BriefingView />}
-              {activePage === 'all' && (
-                <>
-                  <FilterStrip searchInputRef={searchInputRef} />
-                  <TableView />
-                </>
-              )}
-              {activePage === 'board' && activeTracker?.traits.pipeline && (
-                <>
-                  <FilterStrip searchInputRef={searchInputRef} />
-                  <KanbanView />
-                </>
-              )}
-              {activePage === 'deadlines' && activeTracker?.traits.sla && <DeadlinesView />}
-              {activePage === 'print_queue' && activeTracker?.traits.physical && <PrintQueueView />}
-              {activePage === 'completed' && <CompletedView />}
+                <div
+                  key={`${activeTracker?.id ?? ''}-${activePage}`}
+                  className="flex-1 min-h-0 flex flex-col animate-view-in"
+                >
+                  {activePage === 'briefing' && <BriefingView />}
+                  {activePage === 'all' && (
+                    <>
+                      <FilterStrip searchInputRef={searchInputRef} />
+                      <TableView />
+                    </>
+                  )}
+                  {activePage === 'board' && activeTracker?.traits.pipeline && (
+                    <>
+                      <FilterStrip searchInputRef={searchInputRef} />
+                      <KanbanView />
+                    </>
+                  )}
+                  {activePage === 'deadlines' && activeTracker?.traits.sla && <DeadlinesView />}
+                  {activePage === 'print_queue' && activeTracker?.traits.physical && <PrintQueueView />}
+                  {activePage === 'completed' && <CompletedView />}
+                </div>
+
+                <StatusFooter />
+              </main>
             </div>
+          </div>
 
-            <StatusFooter />
-          </main>
-        </div>
-      </div>
+          {/* Narrow-viewport New Item FAB */}
+          {activeTracker && (
+            <button
+              type="button"
+              onClick={() => setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id })}
+              aria-label="New item"
+              className="no-print hidden max-[860px]:flex fixed bottom-10 right-4 z-[var(--z-sticky)] w-12 h-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[var(--shadow-popover)] items-center justify-center active:scale-[0.96] transition-transform duration-[110ms]"
+            >
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
 
-      {/* Narrow-viewport New Item FAB */}
-      {activeTracker && (
-        <button
-          type="button"
-          onClick={() => setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id })}
-          aria-label="New item"
-          className="no-print hidden max-[860px]:flex fixed bottom-10 right-4 z-[var(--z-sticky)] w-12 h-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[var(--shadow-popover)] items-center justify-center active:scale-[0.96] transition-transform duration-[110ms]"
-        >
-          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </button>
+          {/* Overlays, Inspector, Modals & Print Views */}
+          {showBulkBar && <BulkActionBar />}
+          <ItemInspector />
+          <CommandPalette />
+          <NewItemModal />
+          <NewTrackerModal />
+          <TrackerSettingsModal />
+          <SettingsModal />
+          <WorkingCalendarModal />
+          <HtmlReportModal />
+          <ClaimStubPrintModal />
+          <BatchLabelsPrintModal />
+
+          {/* Bottom Floating HUDs */}
+          <StampTicketHud />
+          <UndoToast />
+
+          {/* First-Run Onboarding & Casual Screen Lock (below 36px WindowTitlebar) */}
+          <FirstRunSetupModal open={!setupCompleted} />
+          <LocalLockScreen open={locked} />
+        </>
+      ) : (
+        <div className="flex-1 min-h-0" aria-busy="true" />
       )}
 
-      {/* Overlays, Inspector, Modals & Print Views */}
-      {showBulkBar && <BulkActionBar />}
-      <ItemInspector />
-      <CommandPalette />
-      <NewItemModal />
-      <NewTrackerModal />
-      <TrackerSettingsModal />
-      <SettingsModal />
-      <WorkingCalendarModal />
-      <HtmlReportModal />
-      <ClaimStubPrintModal />
-      <BatchLabelsPrintModal />
-
-      {/* Bottom Floating HUDs */}
-      <StampTicketHud />
-      <UndoToast />
-
-      {/* First-Run Onboarding, Casual Screen Lock & Launch Splash (below 36px WindowTitlebar) */}
-      <FirstRunSetupModal open={ready && !setupCompleted} />
-      <LocalLockScreen open={ready && locked} />
+      {/* Launch Splash overlays during initial vault load and unmounts after completion */}
       <LaunchSplash ready={ready} theme={settings.theme} />
     </div>
   );

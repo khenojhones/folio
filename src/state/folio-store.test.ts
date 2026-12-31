@@ -249,7 +249,6 @@ describe('folio-store', () => {
       settings: {
         setup_completed: true,
         active_operator: 'Maria S.',
-        show_operator_switcher: true,
         calendar_config: {
           ...DEFAULT_CALENDAR_CONFIG,
           iana_timezone: 'Asia/Manila',
@@ -344,7 +343,7 @@ describe('folio-store', () => {
     expect(eventsAfterUndo[eventsAfterUndo.length - 1].actor_name).toBe('J. Lim');
   });
 
-  it('first-run setup with includeSamples: false creates zero items and enables operator switcher for office_sla', async () => {
+  it('first-run setup with includeSamples: false creates zero items and saves staff/theme settings', async () => {
     const mock = createMockClient({
       settings: { setup_completed: false },
       trackers: [],
@@ -366,7 +365,6 @@ describe('folio-store', () => {
     expect(result.current.setupCompleted).toBe(true);
     expect(result.current.trackers).toHaveLength(2);
     expect(result.current.items).toHaveLength(0);
-    expect(result.current.settings.show_operator_switcher).toBe(true);
     expect(result.current.settings.active_operator).toBe('Maria S.');
     expect(result.current.settings.theme).toBe('dark');
   });
@@ -538,7 +536,6 @@ describe('folio-store', () => {
     expect(created.traits.physical).toBe(false);
     expect(result.current.activeTracker?.id).toBe(created.id);
     expect(result.current.settings.calendar_config.work_start).toBe('09:00');
-    expect(result.current.settings.show_operator_switcher).toBe(false);
 
     // Navigate to Deadlines, then disable SLA -> auto-fallback to 'all'
     act(() => result.current.setActivePage('deadlines'));

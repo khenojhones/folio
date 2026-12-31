@@ -351,15 +351,15 @@ export function Sidebar() {
 
         {/* Active Traits Readout */}
         {activeTracker && enabledTraits.length > 0 && (
-          <div className="px-1.5 pt-2 border-t border-[var(--border-default)]">
-            <div className="flex items-center justify-between mb-1.5 px-0.5">
+          <div className="rounded-[8px] bg-[var(--bg-surface)]/70 border border-[var(--border-subtle)] px-2.5 py-2 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold tracking-[0.055em] uppercase text-[var(--ink-tertiary)]">
                 Active Tools
               </span>
               <button
                 type="button"
                 onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: activeTracker.id })}
-                className="text-[10.5px] font-medium text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)]"
+                className="text-[10.5px] font-medium text-[var(--ink-tertiary)] hover:text-[var(--accent)] transition-colors duration-[110ms]"
               >
                 Edit
               </button>
@@ -368,7 +368,7 @@ export function Sidebar() {
               {enabledTraits.map((trait) => (
                 <span
                   key={trait}
-                  className="text-[10.5px] font-medium px-1.5 py-[2px] rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--ink-secondary)]"
+                  className="text-[10.5px] font-medium px-1.5 py-[2px] rounded-[4px] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
                 >
                   {TRAIT_LABELS[trait]}
                 </span>
@@ -378,22 +378,26 @@ export function Sidebar() {
         )}
 
         {/* Footer Controls */}
-        <div className="flex flex-col gap-1 pt-2 border-t border-[var(--border-default)]">
+        <div className="flex flex-col gap-0.5 pt-2 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => setActiveModal({ type: 'app_settings' })}
-            className="w-full h-[32px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms]"
+            className="group w-full h-[32px] px-2.5 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms]"
           >
-            <SettingsIcon size={14} />
+            <SettingsIcon
+              size={14}
+              className="text-[var(--ink-tertiary)] group-hover:text-[var(--ink-secondary)] transition-colors duration-[110ms]"
+            />
             <span>Settings</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveModal({ type: 'app_settings', tab: 'vault' })}
-            className="w-full h-[28px] px-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-default)] flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] transition-colors duration-[110ms]"
+            title="Local vault & backups"
+            className="w-full h-[26px] px-2.5 rounded-[6px] flex items-center gap-2 text-[11px] text-[var(--ink-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-secondary)] transition-colors duration-[110ms]"
           >
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--sla-ok-fg)]" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--sla-ok-fg)]" aria-hidden="true">
               <path
                 d="M8 1.8L13 3.8V7.6C13 10.9 10.9 13.4 8 14.3C5.1 13.4 3 10.9 3 7.6V3.8L8 1.8Z"
                 stroke="currentColor"

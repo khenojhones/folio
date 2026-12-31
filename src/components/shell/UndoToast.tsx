@@ -10,6 +10,7 @@ export function UndoToast() {
   const latest = undoStack.length > 0 ? undoStack[undoStack.length - 1] : null;
   const [hiddenId, setHiddenId] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState(DURATION_MS);
+  const remainingRef = useRef(DURATION_MS);
   const [paused, setPaused] = useState(false);
   const lastEntryRef = useRef<UndoEntry | null>(null);
 
@@ -20,6 +21,7 @@ export function UndoToast() {
 
   useEffect(() => {
     if (!latest) return;
+    remainingRef.current = DURATION_MS;
     setRemainingMs(DURATION_MS);
     setPaused(false);
   }, [latest?.id]);
@@ -27,15 +29,13 @@ export function UndoToast() {
   useEffect(() => {
     if (!visible || !latest || paused) return;
     const id = window.setInterval(() => {
-      setRemainingMs((prev) => {
-        const next = prev - TICK_MS;
-        if (next <= 0) {
-          window.clearInterval(id);
-          setHiddenId(latest.id);
-          return 0;
-        }
-        return next;
-      });
+      const next = Math.max(0, remainingRef.current - TICK_MS);
+      remainingRef.current = next;
+      setRemainingMs(next);
+      if (next <= 0) {
+        window.clearInterval(id);
+        setHiddenId(latest.id);
+      }
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [visible, latest?.id, paused]);
