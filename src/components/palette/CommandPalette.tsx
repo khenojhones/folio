@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { INKS } from '../../core/presets';
+import { getTrackerItemLabels } from '../../core/presets';
 import type { FtsSearchHit } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 interface PaletteEntry {
   id: string;
-  section: 'Items' | 'Trackers' | 'Commands';
+  section: 'Items' | 'Workspaces' | 'Commands';
   label: string;
   meta?: string;
-  pipColor?: string;
+  iconKey?: string;
   onSelect: () => void;
 }
 
@@ -92,32 +93,43 @@ export function CommandPalette() {
       }
     }
 
-    // Trackers
-    for (const tracker of trackers) {
-      if (
-        q &&
-        !tracker.name.toLowerCase().includes(q) &&
-        !tracker.vocabulary.codePrefix.toLowerCase().includes(q)
-      ) {
-        continue;
+    // Workspaces (only show when user has > 1 workspace)
+    if (trackers.length > 1) {
+      for (const tracker of trackers) {
+        if (
+          q &&
+          !tracker.name.toLowerCase().includes(q) &&
+          !tracker.vocabulary.codePrefix.toLowerCase().includes(q)
+        ) {
+          continue;
+        }
+        list.push({
+          id: `tracker-${tracker.id}`,
+          section: 'Workspaces',
+          label: tracker.name,
+          meta: tracker.vocabulary.codePrefix || undefined,
+          iconKey: tracker.icon_key,
+          onSelect: () => {
+            switchRoute(tracker.id);
+            setActiveModal(null);
+          },
+        });
       }
-      const inkDef = INKS.find((i) => i.key === tracker.ink) ?? INKS[0];
-      const pipColor = settings.theme === 'dark' ? inkDef.darkHex : inkDef.lightHex;
-      list.push({
-        id: `tracker-${tracker.id}`,
-        section: 'Trackers',
-        label: tracker.name,
-        meta: tracker.vocabulary.codePrefix || undefined,
-        pipColor,
-        onSelect: () => {
-          switchRoute(tracker.id);
-          setActiveModal(null);
-        },
-      });
     }
 
+    const { singular } = getTrackerItemLabels(activeTracker);
+
     // Quick commands
-    const commands: Array<{ id: string; label: string; meta?: string; onSelect: () => void }> = [
+    const commands: Array<{ id: string; label: string; meta?: string; onSelect: () => void }> = [];
+    if (activeTracker) {
+      commands.push({
+        id: 'cmd-new-item',
+        label: `New ${singular}`,
+        meta: 'N',
+        onSelect: () => setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id }),
+      });
+    }
+    commands.push(
       {
         id: 'cmd-briefing',
         label: "Today's Briefing",
@@ -128,7 +140,7 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-new-tracker',
-        label: 'New Tracker',
+        label: 'New Workspace',
         onSelect: () => setActiveModal({ type: 'new_tracker' }),
       },
       {
@@ -154,8 +166,8 @@ export function CommandPalette() {
           void updateSettings('theme', settings.theme === 'dark' ? 'light' : 'dark');
           setActiveModal(null);
         },
-      },
-    ];
+      }
+    );
 
     if (settings.local_lock.enabled) {
       commands.push({
@@ -308,12 +320,8 @@ export function CommandPalette() {
                       ].join(' ')}
                     >
                       <span className="flex items-center gap-2 min-w-0">
-                        {entry.pipColor && (
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: entry.pipColor }}
-                            aria-hidden="true"
-                          />
+                        {entry.iconKey && (
+                          <WorkspaceIcon iconKey={entry.iconKey} size={13} className="text-[var(--ink-secondary)]" />
                         )}
                         <span className="text-[13px] font-medium truncate">{entry.label}</span>
                       </span>

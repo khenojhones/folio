@@ -1,49 +1,184 @@
-import { useMemo } from 'react';
-import { INKS } from '../../core/presets';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { nowIsoInTz } from '../../core/datetime';
+import { getTrackerItemLabels } from '../../core/presets';
+import { evaluateItemSla } from '../../core/sla-engine';
 import type { TraitKey } from '../../core/types';
-import { useFolio } from '../../state/folio-store';
+import { useFolio, type WorkspacePage } from '../../state/folio-store';
+import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 const TRAIT_LABELS: Record<TraitKey, string> = {
-  pipeline: 'Pipeline',
-  sla: 'SLA',
+  pipeline: 'Board',
+  sla: 'Deadlines',
   physical: 'QR / Codes',
   hierarchy: 'Sub-items',
   metrics: 'Points',
 };
 
-const ROW_HEIGHT = 34;
+interface NavEntry {
+  page: WorkspacePage;
+  label: string;
+  count?: number;
+  icon: React.ReactNode;
+}
 
 export function Sidebar() {
   const {
     trackers,
     items,
-    activeRoute,
+    activePage,
     activeTracker,
     settings,
     isSidebarOpen,
     setSidebarOpen,
-    switchRoute,
+    setActivePage,
+    switchWorkspace,
     setActiveModal,
   } = useFolio();
 
-  const itemCountByTracker = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const item of items) {
-      if (item.deleted_at !== null || item.is_archived === 1) continue;
-      counts[item.tracker_id] = (counts[item.tracker_id] ?? 0) + 1;
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [switcherOpen]);
+
+  const counts = useMemo(() => {
+    if (!activeTracker) {
+      return { open: 0, urgentSla: 0, completed: 0, briefingActive: 0 };
     }
-    return counts;
-  }, [items]);
+    const doneIds = new Set(
+      activeTracker.statuses.filter((s) => s.category === 'done').map((s) => s.id)
+    );
+    const activeIds = new Set(
+      activeTracker.statuses.filter((s) => s.category === 'active').map((s) => s.id)
+    );
+    const nowIso = nowIsoInTz(settings.calendar_config.iana_timezone);
 
-  const activeTrackerIndex = useMemo(() => {
-    if (activeRoute === 'briefing') return -1;
-    return trackers.findIndex((t) => t.id === activeRoute);
-  }, [activeRoute, trackers]);
+    let open = 0;
+    let urgentSla = 0;
+    let completed = 0;
+    let briefingActive = 0;
 
-  const inkHex = (inkKey: string) => {
-    const def = INKS.find((i) => i.key === inkKey) ?? INKS[0];
-    return settings.theme === 'dark' ? def.darkHex : def.lightHex;
-  };
+    for (const item of items) {
+      if (item.tracker_id !== activeTracker.id || item.deleted_at !== null || item.is_archived === 1) {
+        continue;
+      }
+      if (doneIds.has(item.status_id)) {
+        completed += 1;
+        continue;
+      }
+      open += 1;
+      let isUrgent = false;
+      if (activeTracker.traits.sla) {
+        const snap = evaluateItemSla(item, activeTracker.sla_rules, settings.calendar_config, nowIso);
+        if (snap.state === 'breach' || snap.state === 'warn') {
+          urgentSla += 1;
+          isUrgent = true;
+        }
+      }
+      if (isUrgent || activeIds.has(item.status_id)) {
+        briefingActive += 1;
+      }
+    }
+
+    return { open, urgentSla, completed, briefingActive };
+  }, [activeTracker, items, settings.calendar_config]);
+
+  const { plural } = getTrackerItemLabels(activeTracker);
+
+  const navEntries = useMemo<NavEntry[]>(() => {
+    const entries: NavEntry[] = [
+      {
+        page: 'briefing',
+        label: "Today's Briefing",
+        count: counts.briefingActive > 0 ? counts.briefingActive : undefined,
+        icon: (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.4" />
+            <path
+              d="M8 1.8V3M8 13V14.2M1.8 8H3M13 8H14.2M3.6 3.6L4.5 4.5M11.5 11.5L12.4 12.4M12.4 3.6L11.5 4.5M4.5 11.5L3.6 12.4"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+            />
+          </svg>
+        ),
+      },
+      {
+        page: 'all',
+        label: `All ${plural}`,
+        count: counts.open,
+        icon: (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+            <path d="M3 4H13M3 8H13M3 12H9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        ),
+      },
+    ];
+
+    if (activeTracker?.traits.pipeline) {
+      entries.push({
+        page: 'board',
+        label: 'Board',
+        icon: (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+            <rect x="2" y="2.5" width="3.4" height="11" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+            <rect x="6.3" y="2.5" width="3.4" height="7.5" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+            <rect x="10.6" y="2.5" width="3.4" height="9.5" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+          </svg>
+        ),
+      });
+    }
+
+    if (activeTracker?.traits.sla) {
+      entries.push({
+        page: 'deadlines',
+        label: 'Deadlines',
+        count: counts.urgentSla > 0 ? counts.urgentSla : undefined,
+        icon: (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M8 4.8V8.2L10.4 9.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        ),
+      });
+    }
+
+    if (activeTracker?.traits.physical) {
+      entries.push({
+        page: 'print_queue',
+        label: 'Codes & Print',
+        icon: (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+            <path d="M4.5 5.5V2.5H11.5V5.5" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+            <rect x="2.5" y="5.5" width="11" height="6" rx="1" stroke="currentColor" strokeWidth="1.35" />
+            <path d="M4.5 9.5H11.5V13.5H4.5V9.5Z" fill="var(--bg-canvas)" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+          </svg>
+        ),
+      });
+    }
+
+    entries.push({
+      page: 'completed',
+      label: 'Completed',
+      count: counts.completed > 0 ? counts.completed : undefined,
+      icon: (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M5.4 8.2L7.2 10L10.7 6.3" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+    });
+
+    return entries;
+  }, [activeTracker, counts, plural]);
 
   const enabledTraits = useMemo(() => {
     if (!activeTracker) return [];
@@ -63,35 +198,20 @@ export function Sidebar() {
       <aside
         aria-label="Workspace navigation"
         className={[
-          'no-print w-[236px] shrink-0 h-full bg-[var(--bg-canvas)] flex flex-col select-none',
-          'px-2.5 pt-3 pb-2.5 gap-2',
+          'no-print w-[232px] shrink-0 h-full bg-[var(--bg-canvas)] flex flex-col select-none',
+          'px-2.5 pt-2 pb-2.5 gap-2',
           'max-[860px]:fixed max-[860px]:inset-y-0 max-[860px]:left-0 max-[860px]:z-[var(--z-inspector)]',
           'max-[860px]:shadow-[var(--shadow-lg)] max-[860px]:transition-transform max-[860px]:duration-[220ms]',
           'max-[860px]:ease-[var(--ease-out-expo)]',
           isSidebarOpen ? 'max-[860px]:translate-x-0' : 'max-[860px]:-translate-x-full',
         ].join(' ')}
       >
-        {/* Brand Header */}
-        <div className="flex items-center justify-between px-1.5 h-8">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-[6px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] flex items-center justify-center shrink-0">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d="M3 2.5C3 2.22386 3.22386 2 3.5 2H9.5L13 5.5V13.5C13 13.7761 12.7761 14 12.5 14H3.5C3.22386 14 3 13.7761 3 13.5V2.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                />
-                <path d="M9.5 2V5.5H13" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M5.5 8.5H10.5M5.5 11H8.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-            </span>
-            <span className="text-[14.5px] font-semibold tracking-[-0.022em] text-[var(--ink-primary)] truncate">
-              Folio
-            </span>
-          </div>
+        {/* Mobile Drawer Close Row */}
+        <div className="min-[861px]:hidden flex items-center justify-between px-1 h-7">
+          <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">Navigation</span>
           <button
             type="button"
-            className="min-[861px]:hidden w-7 h-7 rounded-[6px] flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
+            className="w-7 h-7 rounded-[6px] flex items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
@@ -100,6 +220,77 @@ export function Sidebar() {
             </svg>
           </button>
         </div>
+
+        {/* Opt-in Workspace Switcher (rendered ONLY when user created > 1 workspace) */}
+        {trackers.length > 1 && activeTracker && (
+          <div className="relative" ref={switcherRef}>
+            <button
+              type="button"
+              aria-label="Switch workspace"
+              aria-expanded={switcherOpen}
+              onClick={() => setSwitcherOpen((v) => !v)}
+              className="w-full h-[34px] px-2.5 rounded-[7px] bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-xs)] flex items-center justify-between gap-2 text-[12.5px] font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors duration-[110ms]"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <WorkspaceIcon iconKey={activeTracker.icon_key} className="text-[var(--accent)]" />
+                <span className="truncate">{activeTracker.name}</span>
+              </span>
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true">
+                <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
+            {switcherOpen && (
+              <div
+                data-overlay="popover"
+                className="absolute left-0 right-0 top-[calc(100%+5px)] z-[var(--z-popover)] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1"
+              >
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
+                  Workspaces
+                </div>
+                {trackers.map((t) => {
+                  const selected = t.id === activeTracker.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        switchWorkspace(t.id);
+                        setSwitcherOpen(false);
+                      }}
+                      className={[
+                        'w-full px-2 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center justify-between gap-2 transition-colors duration-[110ms]',
+                        selected
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                          : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]',
+                      ].join(' ')}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <WorkspaceIcon iconKey={t.icon_key} />
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                      {selected && (
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSwitcherOpen(false);
+                    setActiveModal({ type: 'new_tracker' });
+                  }}
+                  className="mt-1 w-full px-2 py-1.5 border-t border-[var(--border-subtle)] text-left text-[11.5px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] rounded-b-[6px]"
+                >
+                  + Add workspace...
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Ctrl+K Jump Trigger */}
         <button
@@ -119,113 +310,53 @@ export function Sidebar() {
           </kbd>
         </button>
 
-        {/* Primary Home: Today's Briefing */}
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => switchRoute('briefing')}
-            className={[
-              'relative w-full h-[34px] px-2.5 rounded-[7px] flex items-center justify-between text-[13px] transition-colors duration-[110ms]',
-              activeRoute === 'briefing'
-                ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-medium shadow-[var(--shadow-xs)] border border-[var(--border-subtle)]'
-                : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]',
-            ].join(' ')}
-          >
-            {activeRoute === 'briefing' && (
-              <span
-                className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-[var(--accent)]"
-                aria-hidden="true"
-              />
-            )}
-            <span className="flex items-center gap-2 min-w-0 truncate">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
-                <circle cx="8" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.4" />
-                <path
-                  d="M8 1.8V3M8 13V14.2M1.8 8H3M13 8H14.2M3.6 3.6L4.5 4.5M11.5 11.5L12.4 12.4M12.4 3.6L11.5 4.5M4.5 11.5L3.6 12.4"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="truncate">Today&apos;s Briefing</span>
-            </span>
-          </button>
-        </div>
-
-        {/* Trackers Section */}
-        <div className="flex-1 min-h-0 flex flex-col pt-2 overflow-y-auto">
-          <div className="flex items-center justify-between px-2 pb-1">
-            <span className="text-[10.5px] leading-[16px] font-semibold tracking-[0.055em] uppercase text-[var(--ink-tertiary)]">
-              Trackers
-            </span>
-            <button
-              type="button"
-              onClick={() => setActiveModal({ type: 'new_tracker' })}
-              title="New tracker"
-              aria-label="New tracker"
-              className="w-5 h-5 rounded-[5px] flex items-center justify-center text-[var(--ink-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms]"
-            >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="relative flex flex-col">
-            {/* 34px-step spring-gliding active rail highlight */}
-            {activeTrackerIndex >= 0 && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-0 right-0 h-[34px] rounded-[7px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-xs)] transition-transform duration-[230ms] ease-[var(--ease-out-expo)]"
-                style={{ transform: `translateY(${activeTrackerIndex * ROW_HEIGHT}px)` }}
+        {/* Purpose-Tailored Workspace Pages */}
+        <nav aria-label="Workspace pages" className="flex-1 min-h-0 flex flex-col pt-1 gap-0.5 overflow-y-auto">
+          {navEntries.map((entry) => {
+            const isActive = activePage === entry.page;
+            return (
+              <button
+                key={entry.page}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActivePage(entry.page)}
+                className={[
+                  'w-full h-[34px] px-2.5 rounded-[7px] flex items-center justify-between text-[13px] transition-colors duration-[110ms]',
+                  isActive
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-medium shadow-[var(--shadow-xs)] border border-[var(--border-subtle)]'
+                    : 'text-[var(--ink-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]',
+                ].join(' ')}
               >
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-[var(--accent)]" />
-              </div>
-            )}
-
-            {trackers.map((tracker) => {
-              const isActive = activeRoute === tracker.id;
-              const count = itemCountByTracker[tracker.id] ?? 0;
-              return (
-                <button
-                  key={tracker.id}
-                  type="button"
-                  onClick={() => switchRoute(tracker.id)}
-                  className={[
-                    'relative z-[1] w-full h-[34px] px-2.5 rounded-[7px] flex items-center justify-between text-[13px] transition-colors duration-[110ms]',
-                    isActive
-                      ? 'text-[var(--ink-primary)] font-medium'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]',
-                  ].join(' ')}
-                >
-                  <span className="flex items-center gap-2 min-w-0 truncate">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0 transition-colors duration-[240ms]"
-                      style={{ backgroundColor: inkHex(tracker.ink) }}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{tracker.name}</span>
+                <span className="flex items-center gap-2 min-w-0 truncate">
+                  <span className={isActive ? 'text-[var(--accent)]' : 'text-[var(--ink-tertiary)]'}>
+                    {entry.icon}
                   </span>
+                  <span className="truncate">{entry.label}</span>
+                </span>
+                {entry.count !== undefined && (
                   <span className="font-mono text-[11px] leading-[16px] font-medium tabular-nums text-[var(--ink-tertiary)] shrink-0 ml-2">
-                    {count}
+                    {entry.count}
                   </span>
-                </button>
-              );
-            })}
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-            {trackers.length === 0 && (
-              <div className="px-2 py-3 text-[12px] text-[var(--ink-tertiary)]">
-                No trackers yet. Click + to create one.
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Active Traits Readout (tracker route only) */}
+        {/* Active Traits Readout */}
         {activeTracker && enabledTraits.length > 0 && (
           <div className="px-1.5 pt-2 border-t border-[var(--border-default)]">
-            <div className="text-[10px] font-semibold tracking-[0.055em] uppercase text-[var(--ink-tertiary)] mb-1.5 px-0.5">
-              Active Traits
+            <div className="flex items-center justify-between mb-1.5 px-0.5">
+              <span className="text-[10px] font-semibold tracking-[0.055em] uppercase text-[var(--ink-tertiary)]">
+                Active Tools
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: activeTracker.id })}
+                className="text-[10.5px] font-medium text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)]"
+              >
+                Edit
+              </button>
             </div>
             <div className="flex flex-wrap gap-1">
               {enabledTraits.map((trait) => (
@@ -264,7 +395,15 @@ export function Sidebar() {
             onClick={() => setActiveModal({ type: 'app_settings', tab: 'vault' })}
             className="w-full h-[28px] px-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-default)] flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] transition-colors duration-[110ms]"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--sla-ok-fg)] shrink-0" aria-hidden="true" />
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--sla-ok-fg)]" aria-hidden="true">
+              <path
+                d="M8 1.8L13 3.8V7.6C13 10.9 10.9 13.4 8 14.3C5.1 13.4 3 10.9 3 7.6V3.8L8 1.8Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <path d="M5.7 8.1L7.2 9.6L10.4 6.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
             <span className="truncate">Saved on this device</span>
           </button>
         </div>

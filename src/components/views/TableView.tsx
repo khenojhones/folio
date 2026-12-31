@@ -212,12 +212,6 @@ export function TableView() {
               ? item.custom_values[primaryCustomField.id]
               : null;
 
-            const insetRule = isFocused
-              ? 'inset 2.5px 0 0 var(--accent)'
-              : isBreached
-                ? 'inset 2.5px 0 0 var(--sla-breach-fg)'
-                : undefined;
-
             return (
               <div
                 key={item.id}
@@ -237,15 +231,16 @@ export function TableView() {
                   width: '100%',
                   height: 'var(--row-height)',
                   transform: `translateY(${virtualRow.start}px)`,
-                  boxShadow: insetRule,
                 }}
                 className={[
                   'px-2 border-b border-[var(--border-subtle)] flex items-center cursor-pointer transition-colors duration-[110ms]',
                   isChecked
                     ? 'bg-[var(--accent-soft)]'
                     : isFocused
-                      ? 'bg-[var(--bg-hover)]'
-                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]',
+                      ? 'bg-[var(--bg-hover)] ring-1 ring-inset ring-[var(--border-strong)]'
+                      : isBreached
+                        ? 'bg-[color-mix(in_srgb,var(--sla-breach-bg)_38%,var(--bg-surface))] hover:bg-[color-mix(in_srgb,var(--sla-breach-bg)_55%,var(--bg-surface))]'
+                        : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]',
                 ].join(' ')}
               >
                 <div role="cell" className="w-[34px] shrink-0 flex items-center justify-center">

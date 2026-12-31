@@ -384,6 +384,7 @@ describe('ItemInspector', () => {
 describe('CommandPalette', () => {
   it('anchors top-third, searches trackers/commands/FTS hits, and navigates via Arrow/Enter', async () => {
     const tracker = makeOfficeTracker();
+    const tracker2 = createTrackerFromPreset('software', 'Core App', 'indigo', NOW_ISO);
     const item = makeItem(tracker.id);
     const ftsHits: FtsSearchHit[] = [
       {
@@ -394,7 +395,7 @@ describe('CommandPalette', () => {
       },
     ];
     const client = createMockClient({
-      trackers: [tracker],
+      trackers: [tracker, tracker2],
       items: [item],
       ftsHits,
       lockEnabled: true,

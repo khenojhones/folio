@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TrackerStatus } from '../../core/types';
+import { StatusIcon } from './StatusIcon';
 
 export interface StatusPillProps {
   status: TrackerStatus;
@@ -61,11 +62,7 @@ export function StatusPill({
           sizeClass,
         ].join(' ')}
       >
-        <span
-          className="w-[7px] h-[7px] rounded-full shrink-0"
-          style={{ backgroundColor: status.color }}
-          aria-hidden="true"
-        />
+        <StatusIcon category={status.category} color={status.color} size={12} />
         <span className="truncate">{status.label}</span>
       </span>
     );
@@ -92,11 +89,7 @@ export function StatusPill({
           sizeClass,
         ].join(' ')}
       >
-        <span
-          className="w-[7px] h-[7px] rounded-full shrink-0"
-          style={{ backgroundColor: status.color }}
-          aria-hidden="true"
-        />
+        <StatusIcon category={status.category} color={status.color} size={12} />
         <span className="truncate">{status.label}</span>
         <svg
           width="10"
@@ -148,11 +141,7 @@ export function StatusPill({
                     : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]',
                 ].join(' ')}
               >
-                <span
-                  className="w-[8px] h-[8px] rounded-full shrink-0"
-                  style={{ backgroundColor: option.color }}
-                  aria-hidden="true"
-                />
+                <StatusIcon category={option.category} color={option.color} size={13} />
                 <span className="flex-1 truncate">{option.label}</span>
                 {selected && (
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">

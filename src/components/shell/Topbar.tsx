@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { INKS } from '../../core/presets';
-import { useFolio } from '../../state/folio-store';
+import { getTrackerItemLabels } from '../../core/presets';
+import { useFolio, type WorkspacePage } from '../../state/folio-store';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -21,14 +21,65 @@ function formatWorkClockLabel(workDays: number[], workStart: string, workEnd: st
   return `${dayLabel} · ${startH}–${endH}`;
 }
 
+function PageIcon({ page }: { page: WorkspacePage }) {
+  switch (page) {
+    case 'briefing':
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <circle cx="8" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M8 1.8V3M8 13V14.2M1.8 8H3M13 8H14.2M3.6 3.6L4.5 4.5M11.5 11.5L12.4 12.4M12.4 3.6L11.5 4.5M4.5 11.5L3.6 12.4"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'board':
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <rect x="2" y="2.5" width="3.4" height="11" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+          <rect x="6.3" y="2.5" width="3.4" height="7.5" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+          <rect x="10.6" y="2.5" width="3.4" height="9.5" rx="0.8" stroke="currentColor" strokeWidth="1.35" />
+        </svg>
+      );
+    case 'deadlines':
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M8 4.8V8.2L10.4 9.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'print_queue':
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <path d="M4.5 5.5V2.5H11.5V5.5" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+          <rect x="2.5" y="5.5" width="11" height="6" rx="1" stroke="currentColor" strokeWidth="1.35" />
+          <path d="M4.5 9.5H11.5V13.5H4.5V9.5Z" fill="var(--bg-surface)" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'completed':
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M5.4 8.2L7.2 10L10.7 6.3" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+          <path d="M3 4H13M3 8H13M3 12H9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
 export function Topbar() {
   const {
-    activeRoute,
+    activePage,
     activeTracker,
     trackers,
     settings,
-    viewMode,
-    setViewMode,
     updateSettings,
     setActiveOperator,
     setActiveModal,
@@ -53,21 +104,31 @@ export function Topbar() {
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [operatorMenuOpen]);
 
-  const showSlaPill = useMemo(() => {
-    if (activeTracker) return activeTracker.traits.sla;
-    return trackers.some((t) => t.traits.sla);
-  }, [activeTracker, trackers]);
+  const showSlaPill = useMemo(
+    () => Boolean(activeTracker?.traits.sla),
+    [activeTracker]
+  );
 
-  const showViewSwitcher = Boolean(activeTracker && activeTracker.traits.pipeline);
-  const showOperatorSwitcher = settings.show_operator_switcher;
+  const { singular, plural } = getTrackerItemLabels(activeTracker);
 
-  const title = activeTracker ? activeTracker.name : "Today's Briefing";
-  const inkDef = INKS.find((i) => i.key === activeTracker?.ink) ?? INKS[0];
-  const pipColor = activeTracker
-    ? settings.theme === 'dark'
-      ? inkDef.darkHex
-      : inkDef.lightHex
-    : 'var(--accent)';
+  const title = useMemo(() => {
+    switch (activePage) {
+      case 'briefing':
+        return "Today's Briefing";
+      case 'all':
+        return `All ${plural}`;
+      case 'board':
+        return 'Board';
+      case 'deadlines':
+        return 'Deadlines';
+      case 'print_queue':
+        return 'Codes & Print';
+      case 'completed':
+        return 'Completed';
+      default:
+        return "Today's Briefing";
+    }
+  }, [activePage, plural]);
 
   const clockLabel = formatWorkClockLabel(
     settings.calendar_config.work_days,
@@ -92,8 +153,8 @@ export function Topbar() {
   };
 
   return (
-    <header className="no-print h-[46px] shrink-0 px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
-      {/* Left: Mobile Drawer Button + Ink Pip + Title */}
+    <header className="no-print h-[48px] shrink-0 px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
+      {/* Left: Mobile Drawer Button + Page Icon + Title */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
@@ -106,18 +167,30 @@ export function Topbar() {
           </svg>
         </button>
 
-        <span
-          className="w-2.5 h-2.5 rounded-full shrink-0 transition-colors duration-[240ms]"
-          style={{ backgroundColor: pipColor }}
-          aria-hidden="true"
-        />
+        <PageIcon page={activePage} />
         <h1 className="text-[15px] leading-[20px] font-semibold tracking-[-0.022em] text-[var(--ink-primary)] truncate">
           {title}
         </h1>
       </div>
 
-      {/* Right: Trait-Adaptive Controls */}
+      {/* Right: Primary New Item Trigger + Quiet Controls */}
       <div className="flex items-center gap-1.5 shrink-0">
+        {activeTracker && (
+          <button
+            type="button"
+            onClick={() => setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id })}
+            className="h-[28px] px-2.5 rounded-[6px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white flex items-center gap-1.5 text-[12px] font-medium shadow-[var(--shadow-xs)] transition-colors duration-[110ms] active:scale-[0.98]"
+          >
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            <span>New {singular}</span>
+            <kbd className="max-[640px]:hidden font-mono text-[9.5px] leading-[12px] px-1 py-[1px] rounded-[3px] bg-white/20 text-white/95">
+              N
+            </kbd>
+          </button>
+        )}
+
         {showSlaPill && (
           <button
             type="button"
@@ -129,19 +202,19 @@ export function Topbar() {
               <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
               <path d="M8 5V8.2L10.3 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
-            <span className="max-[640px]:hidden">{clockLabel}</span>
+            <span className="max-[760px]:hidden">{clockLabel}</span>
           </button>
         )}
 
-        {showOperatorSwitcher && (
+        {settings.show_operator_switcher && (
           <div className="relative" ref={operatorPopoverRef}>
             <button
               type="button"
               onClick={() => setOperatorMenuOpen((v) => !v)}
               className="h-[28px] px-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
             >
-              <span className="max-[720px]:hidden text-[var(--ink-tertiary)]">Operator:</span>
-              <span className="text-[var(--ink-primary)] max-w-[110px] truncate">
+              <span className="max-[820px]:hidden text-[var(--ink-tertiary)]">Operator:</span>
+              <span className="text-[var(--ink-primary)] max-w-[104px] truncate">
                 {settings.active_operator || 'Unset'}
               </span>
               <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -224,42 +297,6 @@ export function Topbar() {
           </div>
         )}
 
-        {showViewSwitcher && (
-          <div
-            role="group"
-            aria-label="View mode"
-            className="relative h-[28px] p-[2px] rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] w-[calc(50%-2px)] rounded-[5px] bg-[var(--bg-elevated)] shadow-[var(--shadow-xs)] transition-transform duration-[220ms] ease-[var(--ease-out-expo)]"
-              style={{
-                transform: viewMode === 'kanban' ? 'translateX(100%)' : 'translateX(0)',
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={[
-                'relative z-[1] h-full px-2.5 text-[11.5px] font-medium rounded-[5px] transition-colors duration-[110ms]',
-                viewMode === 'table' ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-tertiary)] hover:text-[var(--ink-secondary)]',
-              ].join(' ')}
-            >
-              Table
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('kanban')}
-              className={[
-                'relative z-[1] h-full px-2.5 text-[11.5px] font-medium rounded-[5px] transition-colors duration-[110ms]',
-                viewMode === 'kanban' ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-tertiary)] hover:text-[var(--ink-secondary)]',
-              ].join(' ')}
-            >
-              Kanban
-            </button>
-          </div>
-        )}
-
         {/* Density Toggle */}
         <button
           type="button"
@@ -315,7 +352,10 @@ export function Topbar() {
           onClick={() =>
             setActiveModal({
               type: 'html_report',
-              trackerId: activeRoute === 'briefing' ? undefined : activeRoute,
+              trackerId:
+                trackers.length > 1 && activePage === 'briefing'
+                  ? undefined
+                  : activeTracker?.id,
             })
           }
           title="Export read-only HTML report"
@@ -329,13 +369,13 @@ export function Topbar() {
           <span className="max-[720px]:hidden">Report</span>
         </button>
 
-        {/* Tracker Settings (only when viewing a tracker) */}
+        {/* Workspace Settings */}
         {activeTracker && (
           <button
             type="button"
             onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: activeTracker.id })}
-            title="Tracker settings"
-            aria-label="Tracker settings"
+            title="Workspace settings"
+            aria-label="Workspace settings"
             className="h-[28px] w-[28px] rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center justify-center text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
           >
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">

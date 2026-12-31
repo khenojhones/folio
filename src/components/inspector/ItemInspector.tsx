@@ -8,6 +8,7 @@ import { renderQrSvg } from '../../core/qr-svg';
 import { evaluateItemSla, type SlaState } from '../../core/sla-engine';
 import type { CustomFieldDef, Item, Subtask } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { StatusIcon } from '../shared/StatusIcon';
 
 function generateId(): string {
   const c = globalThis.crypto;
@@ -388,17 +389,19 @@ export function ItemInspector() {
                   {tracker.vocabulary.statusLabel}
                 </label>
                 <div className="relative inline-flex items-center">
-                  <span
-                    className="w-2 h-2 rounded-full absolute left-2 pointer-events-none"
-                    style={{ backgroundColor: currentStatus?.color ?? 'var(--ink-tertiary)' }}
-                    aria-hidden="true"
-                  />
+                  <span className="absolute left-2 pointer-events-none flex items-center">
+                    <StatusIcon
+                      category={currentStatus?.category ?? 'backlog'}
+                      color={currentStatus?.color ?? 'var(--ink-tertiary)'}
+                      size={12}
+                    />
+                  </span>
                   <select
                     id="inspector-status-select"
                     aria-label={tracker.vocabulary.statusLabel}
                     value={item.status_id}
                     onChange={(e) => void setItemStatus(item.id, e.target.value)}
-                    className="h-[26px] pl-5 pr-6 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                    className="h-[26px] pl-6 pr-6 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
                   >
                     {tracker.statuses.map((st) => (
                       <option key={st.id} value={st.id}>

@@ -28,7 +28,7 @@ export function LocalLockScreen() {
   return (
     <div
       data-overlay="lock-screen"
-      className="fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4"
+      className="fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4"
     >
       <div
         role="dialog"

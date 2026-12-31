@@ -13,6 +13,8 @@ export interface TrackerVocabulary {
   placeholder: string;
   secondaryLabel: string;
   codePrefix: string;
+  itemSingular?: string;
+  itemPlural?: string;
 }
 
 export interface TrackerStatus {

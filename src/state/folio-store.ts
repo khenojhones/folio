@@ -16,6 +16,7 @@ import {
 import {
   BLUEPRINT_PRESETS,
   DEFAULT_CALENDAR_CONFIG,
+  createCustomTracker,
   createTrackerFromPreset,
   type PresetKey,
 } from '../core/presets';
@@ -32,11 +33,13 @@ import type {
   Item,
   ItemEvent,
   PauseInterval,
+  PriorityLevel,
   SlaRules,
   StorageClient,
   Subtask,
   ThemeMode,
   Tracker,
+  TraitFlags,
   VaultInfo,
 } from '../core/types';
 import { createTauriStorageClient } from '../services/tauri-storage';
@@ -49,8 +52,17 @@ export type SettingsTab =
   | 'privacy'
   | 'trash';
 
+export type WorkspacePage =
+  | 'briefing'
+  | 'all'
+  | 'board'
+  | 'deadlines'
+  | 'print_queue'
+  | 'completed';
+
 export type ActiveModal =
   | null
+  | { type: 'new_item'; defaultTrackerId?: string }
   | { type: 'new_tracker' }
   | { type: 'tracker_settings'; trackerId: string }
   | { type: 'app_settings'; tab?: SettingsTab }
@@ -94,10 +106,17 @@ export type UndoEntry =
 export interface CreateCaptureOptions {
   overrideSlaTier?: string | null;
   overridePoints?: number | null;
+  overrideStatusId?: string;
+  overridePriority?: PriorityLevel | null;
+  contextNote?: string;
 }
 
 export interface FirstRunSetupPayload {
-  profiles: PresetKey[];
+  profiles?: PresetKey[];
+  preset?: PresetKey | 'custom';
+  workspaceName?: string;
+  traits?: TraitFlags;
+  calendarConfig?: CalendarConfig;
   operatorName: string;
   theme: ThemeMode;
   includeSamples: boolean;
@@ -115,6 +134,8 @@ export interface FolioContextValue {
   subtasksByItemId: Record<string, Subtask[]>;
   eventsByItemId: Record<string, ItemEvent[]>;
   activeRoute: 'briefing' | string;
+  activeTrackerId: string | null;
+  activePage: WorkspacePage;
   viewMode: 'table' | 'kanban';
   selectedItemId: string | null;
   checkedIds: Set<string>;
@@ -154,6 +175,8 @@ export interface FolioContextValue {
   recalculateCalendarSla: (nextCalendar: CalendarConfig) => Promise<number>;
 
   switchRoute: (route: 'briefing' | string) => void;
+  setActivePage: (page: WorkspacePage) => void;
+  switchWorkspace: (trackerId: string) => void;
   setViewMode: (mode: 'table' | 'kanban') => void;
   setSelectedItemId: (id: string | null) => void;
   toggleCheckedId: (id: string) => void;
@@ -180,7 +203,7 @@ export interface FolioContextValue {
 
   unlockApp: (passphrase: string) => Promise<boolean>;
   lockApp: () => void;
-  refreshFromDisk: () => Promise<void>;
+  refreshFromDisk: (options?: { syncLock?: boolean }) => Promise<void>;
   dismissStampHud: () => void;
   dismissUndoToast: () => void;
   setSidebarOpen: (open: boolean) => void;
@@ -349,8 +372,9 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
   const [items, setItems] = useState<Item[]>([]);
   const [subtasksByItemId, setSubtasksByItemId] = useState<Record<string, Subtask[]>>({});
   const [eventsByItemId, setEventsByItemId] = useState<Record<string, ItemEvent[]>>({});
-  const [activeRoute, setActiveRoute] = useState<'briefing' | string>('briefing');
-  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+  const [activeTrackerId, setActiveTrackerId] = useState<string | null>(null);
+  const [activePage, setActivePageState] = useState<WorkspacePage>('briefing');
+  const [viewMode, setViewModeState] = useState<'table' | 'kanban'>('table');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [checkedIds, setCheckedIdsState] = useState<Set<string>>(() => new Set());
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -367,6 +391,7 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
   const itemsRef = useRef(items);
   const settingsRef = useRef(settings);
   const undoStackRef = useRef(undoStack);
+  const vaultPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     trackersRef.current = trackers;
@@ -381,7 +406,7 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     undoStackRef.current = undoStack;
   }, [undoStack]);
 
-  const refreshFromDisk = useCallback(async () => {
+  const refreshFromDisk = useCallback(async (options?: { syncLock?: boolean }) => {
     const [nextVault, rawSettings, nextTrackers, nextItems, lockState] = await Promise.all([
       client.getVaultInfo(),
       client.getAllSettings(),
@@ -399,18 +424,24 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     const sorted = sortTrackers(nextTrackers);
     const hasExistingTrackers = sorted.length > 0;
     const isSetupDone = Boolean(merged.setup_completed) || hasExistingTrackers;
+    const vaultChanged =
+      vaultPathRef.current !== null && vaultPathRef.current !== nextVault.vault_path;
+    vaultPathRef.current = nextVault.vault_path;
 
     setVaultInfo(nextVault);
     setSettings(merged);
     setTrackers(sorted);
     setItems(nextItems);
     setSetupCompleted(isSetupDone);
-    if (lockState.enabled && !ready) {
-      setLocked(true);
+    if (!ready || options?.syncLock || vaultChanged) {
+      setLocked(lockState.enabled);
     }
-    setActiveRoute((prev) => {
-      if (prev === 'briefing') return prev;
-      return sorted.some((t) => t.id === prev) ? prev : 'briefing';
+    setActiveTrackerId((prev) => {
+      if (prev && sorted.some((t) => t.id === prev)) return prev;
+      if (merged.last_active_tracker_id && sorted.some((t) => t.id === merged.last_active_tracker_id)) {
+        return merged.last_active_tracker_id;
+      }
+      return sorted[0]?.id ?? null;
     });
   }, [client, ready]);
 
@@ -435,12 +466,18 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
         const sorted = sortTrackers(nextTrackers);
         const isSetupDone = Boolean(merged.setup_completed) || sorted.length > 0;
 
+        vaultPathRef.current = nextVault.vault_path;
         setVaultInfo(nextVault);
         setSettings(merged);
         setTrackers(sorted);
         setItems(nextItems);
         setSetupCompleted(isSetupDone);
         setLocked(lockState.enabled);
+        const preferredId =
+          merged.last_active_tracker_id && sorted.some((t) => t.id === merged.last_active_tracker_id)
+            ? merged.last_active_tracker_id
+            : sorted[0]?.id ?? null;
+        setActiveTrackerId(preferredId);
       } finally {
         if (!cancelled) {
           setReady(true);
@@ -483,9 +520,31 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
   }, [client, ready, locked, settings.local_lock.enabled, settings.local_lock.auto_lock_minutes]);
 
   const activeTracker = useMemo(() => {
-    if (activeRoute === 'briefing') return null;
-    return trackers.find((t) => t.id === activeRoute) ?? null;
-  }, [activeRoute, trackers]);
+    if (trackers.length === 0) return null;
+    if (activeTrackerId) {
+      const found = trackers.find((t) => t.id === activeTrackerId);
+      if (found) return found;
+    }
+    return trackers[0] ?? null;
+  }, [activeTrackerId, trackers]);
+
+  const activeRoute = useMemo<'briefing' | string>(
+    () => (activePage === 'briefing' ? 'briefing' : activeTracker?.id ?? 'briefing'),
+    [activePage, activeTracker]
+  );
+
+  // Auto-fallback away from trait-specific pages when the active tracker disables that trait.
+  useEffect(() => {
+    if (!activeTracker) return;
+    if (activePage === 'board' && !activeTracker.traits.pipeline) {
+      setActivePageState('all');
+      setViewModeState('table');
+    } else if (activePage === 'deadlines' && !activeTracker.traits.sla) {
+      setActivePageState('all');
+    } else if (activePage === 'print_queue' && !activeTracker.traits.physical) {
+      setActivePageState('all');
+    }
+  }, [activeTracker, activePage]);
 
   const pushUndo = useCallback((entry: UndoEntry) => {
     setUndoStack((prev) => [...prev.slice(-24), entry]);
@@ -528,7 +587,11 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
       let slaPausedAt: string | null = null;
       let slaPauseIntervals: PauseInterval[] = [];
 
+      const requestedStatus = options?.overrideStatusId
+        ? tracker.statuses.find((s) => s.id === options.overrideStatusId)
+        : undefined;
       const initialStatus =
+        requestedStatus ??
         tracker.statuses.find((s) => s.category === 'backlog') ??
         tracker.statuses.find((s) => s.category === 'active') ??
         tracker.statuses[0];
@@ -560,6 +623,10 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
           : options.overridePoints
         : null;
 
+      const priority: PriorityLevel | null =
+        options?.overridePriority === undefined ? parsed.priority : options.overridePriority;
+      const contextNote = options?.contextNote?.trim() ?? '';
+
       const searchableValuesText = computeSearchableValuesText(customValues, tracker.custom_fields);
       const itemId = generateUuid();
 
@@ -569,8 +636,8 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
         code: '', // Backend atomically assigns sequential code & increments next_seq
         title,
         status_id: statusId,
-        priority: parsed.priority,
-        last_context_note: '',
+        priority,
+        last_context_note: contextNote,
         custom_values: { ...customValues },
         searchable_values_text: searchableValuesText,
         points,
@@ -1136,22 +1203,73 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     [appendEventToCache, client, pushUndo]
   );
 
-  const switchRoute = useCallback(
-    (route: 'briefing' | string) => {
-      setActiveRoute(route);
+  const setActivePage = useCallback((page: WorkspacePage) => {
+    setActivePageState(page);
+    setStatusFilter(null);
+    setSlaFilter(null);
+    setFocusedIndex(-1);
+    setCheckedIdsState(new Set());
+    setSidebarOpen(false);
+    if (page === 'board') {
+      setViewModeState('kanban');
+    } else if (page === 'all') {
+      setViewModeState('table');
+    }
+  }, []);
+
+  const setViewMode = useCallback((mode: 'table' | 'kanban') => {
+    setViewModeState(mode);
+    setActivePageState((prev) => {
+      if (prev === 'all' && mode === 'kanban') return 'board';
+      if (prev === 'board' && mode === 'table') return 'all';
+      return prev;
+    });
+  }, []);
+
+  const switchWorkspace = useCallback(
+    (trackerId: string) => {
+      const tracker = trackersRef.current.find((t) => t.id === trackerId);
+      setActiveTrackerId(trackerId);
       setStatusFilter(null);
       setSlaFilter(null);
       setFocusedIndex(-1);
       setCheckedIdsState(new Set());
       setSidebarOpen(false);
-      if (route !== 'briefing') {
-        const tracker = trackersRef.current.find((t) => t.id === route);
-        if (tracker && !tracker.traits.pipeline) {
-          setViewMode('table');
-        }
-        setSettings((prev) => ({ ...prev, last_active_tracker_id: route }));
-        void client.setSetting('last_active_tracker_id', route);
+      if (tracker && !tracker.traits.pipeline) {
+        setViewModeState('table');
+        setActivePageState((prev) => (prev === 'board' ? 'all' : prev));
       }
+      if (tracker && !tracker.traits.sla) {
+        setActivePageState((prev) => (prev === 'deadlines' ? 'all' : prev));
+      }
+      if (tracker && !tracker.traits.physical) {
+        setActivePageState((prev) => (prev === 'print_queue' ? 'all' : prev));
+      }
+      setSettings((prev) => ({ ...prev, last_active_tracker_id: trackerId }));
+      void client.setSetting('last_active_tracker_id', trackerId);
+    },
+    [client]
+  );
+
+  const switchRoute = useCallback(
+    (route: 'briefing' | string) => {
+      setStatusFilter(null);
+      setSlaFilter(null);
+      setFocusedIndex(-1);
+      setCheckedIdsState(new Set());
+      setSidebarOpen(false);
+      if (route === 'briefing') {
+        setActivePageState('briefing');
+        return;
+      }
+      const tracker = trackersRef.current.find((t) => t.id === route);
+      setActiveTrackerId(route);
+      setActivePageState('all');
+      if (tracker && !tracker.traits.pipeline) {
+        setViewModeState('table');
+      }
+      setSettings((prev) => ({ ...prev, last_active_tracker_id: route }));
+      void client.setSetting('last_active_tracker_id', route);
     },
     [client]
   );
@@ -1205,22 +1323,70 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
 
   const completeFirstRunSetup = useCallback(
     async (payload: FirstRunSetupPayload) => {
-      const calendar = settingsRef.current.calendar_config;
+      const calendar = payload.calendarConfig ?? settingsRef.current.calendar_config;
       const nowIso = nowIsoInTz(calendar.iana_timezone);
-      const selected = payload.profiles.length > 0 ? payload.profiles : (['personal'] as PresetKey[]);
       const operator = payload.operatorName.trim() || null;
       const operatorList = operator ? [operator] : [];
-      const showOperatorSwitcher = selected.includes('office_sla');
 
       const createdTrackers: Tracker[] = [];
-      for (let i = 0; i < selected.length; i++) {
-        const key = selected[i];
-        const preset = BLUEPRINT_PRESETS.find((p) => p.key === key);
-        if (!preset) continue;
-        const tracker = createTrackerFromPreset(key, preset.name, preset.ink, nowIso);
-        tracker.sort_order = i;
-        await client.upsertTracker(tracker);
-        createdTrackers.push(tracker);
+      let selectedProfileKeys: string[] = [];
+      let showOperatorSwitcher = false;
+
+      if (payload.preset) {
+        selectedProfileKeys = [payload.preset];
+        if (payload.preset === 'custom') {
+          const customTraits: TraitFlags = payload.traits ?? {
+            pipeline: true,
+            sla: false,
+            physical: false,
+            hierarchy: true,
+            metrics: false,
+          };
+          const tracker = createCustomTracker(
+            payload.workspaceName?.trim() || 'My Workspace',
+            'prussian',
+            customTraits,
+            nowIso
+          );
+          tracker.sort_order = 0;
+          await client.upsertTracker(tracker);
+          createdTrackers.push(tracker);
+          showOperatorSwitcher = customTraits.physical && customTraits.sla;
+        } else {
+          const preset = BLUEPRINT_PRESETS.find((p) => p.key === payload.preset);
+          if (preset) {
+            const effectiveTraits = payload.traits ?? preset.traits;
+            const tracker = createTrackerFromPreset(
+              payload.preset,
+              payload.workspaceName?.trim() || preset.name,
+              preset.ink,
+              nowIso,
+              { traits: effectiveTraits }
+            );
+            tracker.sort_order = 0;
+            await client.upsertTracker(tracker);
+            createdTrackers.push(tracker);
+            showOperatorSwitcher =
+              payload.preset === 'office_sla' ||
+              (effectiveTraits.physical && effectiveTraits.sla);
+          }
+        }
+      } else {
+        const selected =
+          payload.profiles && payload.profiles.length > 0
+            ? payload.profiles
+            : (['personal'] as PresetKey[]);
+        selectedProfileKeys = selected;
+        showOperatorSwitcher = selected.includes('office_sla');
+        for (let i = 0; i < selected.length; i++) {
+          const key = selected[i];
+          const preset = BLUEPRINT_PRESETS.find((p) => p.key === key);
+          if (!preset) continue;
+          const tracker = createTrackerFromPreset(key, preset.name, preset.ink, nowIso);
+          tracker.sort_order = i;
+          await client.upsertTracker(tracker);
+          createdTrackers.push(tracker);
+        }
       }
 
       const createdItems: Item[] = [];
@@ -1282,30 +1448,36 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
 
       const lastActiveTrackerId = createdTrackers[0]?.id ?? null;
 
-      await Promise.all([
+      const writes: Array<Promise<unknown>> = [
         client.setSetting('setup_completed', true),
-        client.setSetting('selected_profiles', selected),
+        client.setSetting('selected_profiles', selectedProfileKeys),
         client.setSetting('theme', payload.theme),
         client.setSetting('active_operator', operator),
         client.setSetting('operator_list', operatorList),
         client.setSetting('show_operator_switcher', showOperatorSwitcher),
         client.setSetting('last_active_tracker_id', lastActiveTrackerId),
-      ]);
+      ];
+      if (payload.calendarConfig) {
+        writes.push(client.setSetting('calendar_config', payload.calendarConfig));
+      }
+      await Promise.all(writes);
 
       setSettings((prev) => ({
         ...prev,
         setup_completed: true,
-        selected_profiles: selected,
+        selected_profiles: selectedProfileKeys,
         theme: payload.theme,
         active_operator: operator,
         operator_list: operatorList,
         show_operator_switcher: showOperatorSwitcher,
         last_active_tracker_id: lastActiveTrackerId,
+        calendar_config: payload.calendarConfig ?? prev.calendar_config,
       }));
       setTrackers(createdTrackers);
       setItems(createdItems);
+      setActiveTrackerId(lastActiveTrackerId);
       setSetupCompleted(true);
-      setActiveRoute('briefing');
+      setActivePageState('briefing');
     },
     [client]
   );
@@ -1336,11 +1508,18 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     async (id: string) => {
       const nowIso = nowIsoInTz(settingsRef.current.calendar_config.iana_timezone);
       await client.softDeleteTracker(id, Date.now(), nowIso);
-      setTrackers((prev) => prev.filter((t) => t.id !== id));
+      const remaining = trackersRef.current.filter((t) => t.id !== id);
+      const nextId = remaining[0]?.id ?? null;
+      setTrackers(remaining);
       setItems((prev) => prev.filter((i) => i.tracker_id !== id));
-      setActiveRoute((prev) => (prev === id ? 'briefing' : prev));
+      setActiveTrackerId((prev) => (prev === id ? nextId : prev));
+      if (settingsRef.current.last_active_tracker_id === id) {
+        setSettings((prev) => ({ ...prev, last_active_tracker_id: nextId }));
+        void client.setSetting('last_active_tracker_id', nextId);
+      }
+      setActivePageState((prev) => (activeTrackerId === id && prev !== 'briefing' ? 'briefing' : prev));
     },
-    [client]
+    [client, activeTrackerId]
   );
 
   const restoreTracker = useCallback(
@@ -1446,6 +1625,8 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
       subtasksByItemId,
       eventsByItemId,
       activeRoute,
+      activeTrackerId,
+      activePage,
       viewMode,
       selectedItemId,
       checkedIds,
@@ -1473,6 +1654,8 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
       recalculateCalendarSla,
 
       switchRoute,
+      setActivePage,
+      switchWorkspace,
       setViewMode,
       setSelectedItemId,
       toggleCheckedId,
@@ -1517,6 +1700,8 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
       subtasksByItemId,
       eventsByItemId,
       activeRoute,
+      activeTrackerId,
+      activePage,
       viewMode,
       selectedItemId,
       checkedIds,
@@ -1542,6 +1727,9 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
       undoLastAction,
       recalculateCalendarSla,
       switchRoute,
+      setActivePage,
+      switchWorkspace,
+      setViewMode,
       toggleCheckedId,
       setCheckedIds,
       clearSelection,

@@ -10,6 +10,7 @@ import {
 } from '../../core/presets';
 import type { InkName } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 import { ModalShell } from './ModalShell';
 
 export function NewTrackerModal() {
@@ -150,8 +151,6 @@ export function NewTrackerModal() {
         <div className="grid grid-cols-2 gap-2 max-[500px]:grid-cols-1">
           {BLUEPRINT_PRESETS.map((preset) => {
             const active = preset.key === presetKey;
-            const inkDef = INKS.find((i) => i.key === preset.ink) ?? INKS[0];
-            const dotColor = settings.theme === 'dark' ? inkDef.darkHex : inkDef.lightHex;
             return (
               <button
                 key={preset.key}
@@ -166,10 +165,10 @@ export function NewTrackerModal() {
                 ].join(' ')}
               >
                 <span className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: dotColor }}
-                    aria-hidden="true"
+                  <WorkspaceIcon
+                    iconKey={preset.icon_key}
+                    size={13}
+                    className={active ? 'text-[var(--accent)]' : 'text-[var(--ink-secondary)]'}
                   />
                   <span className="text-[12.5px] font-semibold text-[var(--ink-primary)] truncate">
                     {preset.name}
@@ -227,7 +226,7 @@ export function NewTrackerModal() {
                 ].join(' ')}
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  className="w-3 h-3 rounded-[3px] shrink-0"
                   style={{ backgroundColor: hex }}
                   aria-hidden="true"
                 />

@@ -1,6 +1,6 @@
 # AGENTS.md — Folio Engineering Guide
 
-**Folio v1.0** is a local-first desktop work-in-progress tracker built with **Tauri 2** (Rust + bundled `rusqlite` with FTS5/WAL) and **Vite + React 19 + TypeScript (strict) + Tailwind CSS v4**.
+**Folio** is a local-first desktop work-in-progress tracker built with **Tauri 2** (Rust + bundled `rusqlite` with FTS5/WAL) and **Vite + React 19 + TypeScript (strict) + Tailwind CSS v4**.
 
 ## Context Pointers
 
@@ -20,6 +20,7 @@ Read only the document that matches the branch you are working on:
 - **Local timezone authority:** Anchor timestamps to `calendar_config.iana_timezone` (default OS local / `Asia/Manila` UTC+08:00), store ISO-8601 strings with explicit offset, compute SLA math exclusively in `src/core/sla-engine.ts` using `@date-fns/tz`, and format human-facing timestamps as `MMM D, YYYY h:mm A`.
 - **Offline-first & zero external references:** Fonts (`Instrument Sans`, `JetBrains Mono`) are already vendored under `src/assets/fonts/` and loaded via `src/styles/fonts.css`; icons are inline SVGs; QR SVGs are generated offline (`uqr`). Enforce strict no-network CSP in `src-tauri/tauri.conf.json` (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost;`). Keep zero CDNs, external URLs, Google Fonts links, telemetry, or runtime update pings. Use plain human copy (*"Saved on this device"*) in default UI; place SQLite/path diagnostics under *Settings → Trash & Maintenance → Advanced Storage Info*.
 - **Casual UI lock boundary:** Keep Local Lock explicitly labeled as a screen lock over plain `core.sqlite` (not disk encryption); require unlocking before `Alt+Shift+Space` Quick Capture writes when locked.
+- **Versioning policy (SemVer):** Follow `MAJOR.MINOR.PATCH` (`PATCH` for bug fixes/polish, `MINOR` for backward-compatible features/UX, `MAJOR` for breaking schema/format changes). Keep the version synchronized across `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and UI version displays (e.g. `src/components/modals/SettingsModal.tsx`) whenever shipping user-facing changes.
 
 ## Verification Bar
 

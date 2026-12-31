@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { nowIsoInTz } from '../../core/datetime';
 import { useFolio } from '../../state/folio-store';
 import { SlaPill } from '../shared/SlaPill';
+import { StatusIcon } from '../shared/StatusIcon';
 import { SubitemBadge } from '../shared/SubitemBadge';
 import { filterTrackerItems } from './FilterStrip';
 
@@ -81,11 +82,7 @@ export function KanbanView() {
             >
               {/* Column header */}
               <div className="h-[34px] px-2.5 flex items-center gap-2 shrink-0 border-b border-[var(--border-subtle)]">
-                <span
-                  className="w-[8px] h-[8px] rounded-full shrink-0"
-                  style={{ backgroundColor: status.color }}
-                  aria-hidden="true"
-                />
+                <StatusIcon category={status.category} color={status.color} size={13} />
                 <h3 className="text-[12px] font-semibold text-[var(--ink-primary)] truncate flex-1">
                   {status.label}
                 </h3>
@@ -115,6 +112,9 @@ export function KanbanView() {
                       (traits.hierarchy && subtasks.length > 0);
                     const note = item.last_context_note.trim();
 
+                    const isBreached = Boolean(
+                      traits.sla && sla?.state === 'breach' && status.category !== 'done'
+                    );
                     return (
                       <article
                         key={item.id}
@@ -131,13 +131,11 @@ export function KanbanView() {
                           setDragOverStatusId(null);
                         }}
                         onClick={() => setSelectedItemId(item.id)}
-                        style={
-                          traits.sla && sla?.state === 'breach' && status.category !== 'done'
-                            ? { boxShadow: 'inset 2.5px 0 0 var(--sla-breach-fg)' }
-                            : undefined
-                        }
                         className={[
-                          'rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] p-2.5 flex flex-col gap-1.5 cursor-grab active:cursor-grabbing shadow-[var(--shadow-xs)] transition-all duration-[110ms]',
+                          'rounded-[8px] border p-2.5 flex flex-col gap-1.5 cursor-grab active:cursor-grabbing shadow-[var(--shadow-xs)] transition-all duration-[110ms]',
+                          isBreached
+                            ? 'border-[var(--sla-breach-border)] bg-[color-mix(in_srgb,var(--sla-breach-bg)_28%,var(--bg-surface))] hover:border-[var(--sla-breach-fg)]'
+                            : 'border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]',
                           draggedItemId === item.id ? 'opacity-50' : '',
                         ].join(' ')}
                       >

@@ -7,10 +7,10 @@ export interface FilterStripProps {
   searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
-const SLA_FILTERS: Array<{ key: 'breach' | 'warn' | 'paused'; label: string; color: string }> = [
-  { key: 'breach', label: 'Breached', color: 'var(--sla-breach-fg)' },
-  { key: 'warn', label: 'Due soon', color: 'var(--sla-warn-fg)' },
-  { key: 'paused', label: 'Paused', color: 'var(--sla-paused-fg)' },
+const SLA_FILTERS: Array<{ key: 'breach' | 'warn' | 'paused'; label: string }> = [
+  { key: 'breach', label: 'Breached' },
+  { key: 'warn', label: 'Due soon' },
+  { key: 'paused', label: 'Paused' },
 ];
 
 export function filterTrackerItems(
@@ -137,11 +137,6 @@ export function FilterStrip({ searchInputRef }: FilterStripProps) {
                       : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
                   ].join(' ')}
                 >
-                  <span
-                    className="w-[6px] h-[6px] rounded-full shrink-0"
-                    style={{ backgroundColor: status.color }}
-                    aria-hidden="true"
-                  />
                   <span>{status.label}</span>
                 </button>
               );
@@ -169,11 +164,6 @@ export function FilterStrip({ searchInputRef }: FilterStripProps) {
                       : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
                   ].join(' ')}
                 >
-                  <span
-                    className="w-[6px] h-[6px] rounded-full shrink-0"
-                    style={{ backgroundColor: entry.color }}
-                    aria-hidden="true"
-                  />
                   <span>{entry.label}</span>
                 </button>
               );

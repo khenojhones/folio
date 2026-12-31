@@ -1,7 +1,8 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { WorkspaceIcon } from './components/shared/WorkspaceIcon';
 import { nowIsoInTz } from './core/datetime';
-import { DEFAULT_CALENDAR_CONFIG, INKS } from './core/presets';
+import { DEFAULT_CALENDAR_CONFIG } from './core/presets';
 import { parseQuickInput } from './core/quick-capture-parser';
 import { computeDueAt, normalizeStartToWorkingMinute } from './core/sla-engine';
 import type { CalendarConfig, Item, ItemEvent, PauseInterval, ThemeMode, Tracker } from './core/types';
@@ -251,8 +252,7 @@ function CaptureApp() {
     }
   };
 
-  const inkDef = INKS.find((i) => i.key === activeTracker?.ink) ?? INKS[0];
-  const pipColor = theme === 'dark' ? inkDef.darkHex : inkDef.lightHex;
+  const hasMultipleTrackers = trackers.length > 1;
   const visibleTokens = (parsed?.tokens ?? []).filter((tok) => {
     if (tok.kind === 'sla_tier' && parsed?.slaTierIsDefault && defaultSlaDismissed) {
       return false;
@@ -267,15 +267,15 @@ function CaptureApp() {
       className="w-screen h-screen bg-transparent p-1.5 flex items-center justify-center font-sans antialiased select-none"
     >
       <div className="w-full h-full rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] px-3.5 py-2.5 flex flex-col justify-between">
-        {/* Top Row: Ink Pip, Tracker Picker, Input, Chips */}
+        {/* Top Row: Workspace Icon, Optional Tracker Picker, Input, Chips */}
         <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="w-2.5 h-2.5 rounded-full shrink-0"
-            style={{ backgroundColor: pipColor }}
-            aria-hidden="true"
+          <WorkspaceIcon
+            iconKey={activeTracker?.icon_key ?? 'layers'}
+            size={14}
+            className="text-[var(--accent)]"
           />
 
-          {trackers.length > 0 && (
+          {hasMultipleTrackers && (
             <select
               aria-label="Target tracker"
               value={activeTracker?.id ?? ''}

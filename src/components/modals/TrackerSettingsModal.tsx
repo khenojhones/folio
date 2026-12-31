@@ -405,7 +405,7 @@ export function TrackerSettingsModal() {
                 ].join(' ')}
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-3 h-3 rounded-[3px] shrink-0"
                   style={{ backgroundColor: hex }}
                   aria-hidden="true"
                 />

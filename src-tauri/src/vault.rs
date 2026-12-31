@@ -56,6 +56,7 @@ impl VaultLock {
                 })?
         };
 
+        // shortcut: non-Windows uses create_new (may leave stale lock after crash), upgrade to flock/fs2 if targeting macOS/Linux
         #[cfg(not(target_os = "windows"))]
         let mut file = OpenOptions::new()
             .write(true)
@@ -386,6 +387,59 @@ pub fn resolve_default_vault_path_with_dirs(
     PathBuf::from("Folio_Vault")
 }
 
+const PORTABLE_MARKER: &str = ".folio-portable";
+const POINTER_FILENAME: &str = "vault-pointer.txt";
+
+pub fn is_portable_mode() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join(PORTABLE_MARKER).exists()))
+        .unwrap_or(false)
+}
+
+fn default_pointer_path() -> Option<PathBuf> {
+    directories::ProjectDirs::from("app", "folio", "Folio")
+        .map(|dirs| dirs.config_dir().join(POINTER_FILENAME))
+}
+
+pub fn load_vault_pointer(pointer_file: &Path) -> Option<PathBuf> {
+    let raw = fs::read_to_string(pointer_file).ok()?;
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(trimmed))
+    }
+}
+
+pub fn save_vault_pointer(pointer_file: &Path, vault_path: &Path) -> Result<(), String> {
+    if let Some(parent) = pointer_file.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create config directory: {e}"))?;
+        }
+    }
+    fs::write(pointer_file, vault_path.to_string_lossy().as_bytes())
+        .map_err(|e| format!("Failed to save vault pointer: {e}"))
+}
+
+pub fn save_default_vault_pointer(vault_path: &Path) -> Result<(), String> {
+    let Some(pointer_file) = default_pointer_path() else {
+        return Ok(());
+    };
+    save_vault_pointer(&pointer_file, vault_path)
+}
+
+pub fn resolve_startup_vault_path() -> (PathBuf, bool) {
+    if is_portable_mode() {
+        return (resolve_default_vault_path(true), true);
+    }
+    if let Some(saved) = default_pointer_path().and_then(|p| load_vault_pointer(&p)) {
+        return (saved, false);
+    }
+    (resolve_default_vault_path(false), false)
+}
+
 pub fn resolve_default_vault_path(is_portable: bool) -> PathBuf {
     let exe_dir = std::env::current_exe()
         .ok()
@@ -448,6 +502,21 @@ mod tests {
             created_at: "2026-12-27T09:00:00+08:00".to_string(),
             updated_at: "2026-12-27T09:00:00+08:00".to_string(),
         }
+    }
+
+    #[test]
+    fn test_vault_pointer_roundtrip_and_missing_fallback() {
+        let dir = tempdir().unwrap();
+        let pointer = dir.path().join("cfg").join(POINTER_FILENAME);
+        let target = dir.path().join("Custom_Vault");
+
+        assert_eq!(load_vault_pointer(&pointer), None);
+
+        save_vault_pointer(&pointer, &target).unwrap();
+        assert_eq!(load_vault_pointer(&pointer), Some(target));
+
+        std::fs::write(&pointer, "   \n").unwrap();
+        assert_eq!(load_vault_pointer(&pointer), None);
     }
 
     #[test]

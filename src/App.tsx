@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ItemInspector } from './components/inspector/ItemInspector';
 import { HtmlReportModal } from './components/modals/HtmlReportModal';
+import { NewItemModal } from './components/modals/NewItemModal';
 import { NewTrackerModal } from './components/modals/NewTrackerModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { TrackerSettingsModal } from './components/modals/TrackerSettingsModal';
@@ -10,16 +11,19 @@ import { BatchLabelsPrintModal } from './components/print/BatchLabelsPrintModal'
 import { ClaimStubPrintModal } from './components/print/ClaimStubPrintModal';
 import { FirstRunSetupModal } from './components/shell/FirstRunSetupModal';
 import { LocalLockScreen } from './components/shell/LocalLockScreen';
-import { QuickCaptureBar } from './components/shell/QuickCaptureBar';
 import { Sidebar } from './components/shell/Sidebar';
 import { StampTicketHud } from './components/shell/StampTicketHud';
 import { StatusFooter } from './components/shell/StatusFooter';
 import { Topbar } from './components/shell/Topbar';
 import { UndoToast } from './components/shell/UndoToast';
+import { WindowTitlebar } from './components/shell/WindowTitlebar';
 import { BriefingView } from './components/views/BriefingView';
 import { BulkActionBar } from './components/views/BulkActionBar';
+import { CompletedView } from './components/views/CompletedView';
+import { DeadlinesView } from './components/views/DeadlinesView';
 import { FilterStrip } from './components/views/FilterStrip';
 import { KanbanView } from './components/views/KanbanView';
+import { PrintQueueView } from './components/views/PrintQueueView';
 import { TableView } from './components/views/TableView';
 import { useFolio } from './state/folio-store';
 
@@ -40,9 +44,8 @@ export function App() {
     setupCompleted,
     locked,
     settings,
-    activeRoute,
+    activePage,
     activeTracker,
-    viewMode,
     selectedItemId,
     checkedIds,
     activeModal,
@@ -54,7 +57,6 @@ export function App() {
     lockApp,
   } = useFolio();
 
-  const captureInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const currentInk = activeTracker?.ink ?? 'prussian';
 
@@ -154,7 +156,9 @@ export function App() {
 
       if (key === 'n') {
         e.preventDefault();
-        captureInputRef.current?.focus();
+        if (activeTracker) {
+          setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id });
+        }
         return;
       }
 
@@ -175,6 +179,7 @@ export function App() {
     locked,
     setupCompleted,
     activeModal,
+    activeTracker,
     selectedItemId,
     checkedIds.size,
     setActiveModal,
@@ -185,54 +190,78 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--ink-tertiary)] flex items-center justify-center text-[13px]">
-        Opening Folio...
+      <div
+        data-theme={settings.theme}
+        className="h-screen w-screen bg-[var(--bg-canvas)] text-[var(--ink-tertiary)] flex flex-col font-sans antialiased"
+      >
+        <WindowTitlebar />
+        <div className="flex-1 flex items-center justify-center text-[13px]">
+          Opening Folio...
+        </div>
       </div>
     );
   }
 
-  const isBriefing = activeRoute === 'briefing' || !activeTracker;
-  const showKanban = !isBriefing && viewMode === 'kanban' && activeTracker.traits.pipeline;
+  const showBulkBar = activePage === 'all' || activePage === 'print_queue';
 
   return (
     <div
       data-theme={settings.theme}
       data-ink={currentInk}
       data-density={settings.density}
-      className="h-screen w-screen overflow-hidden bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex font-sans antialiased"
+      className="h-screen w-screen overflow-hidden bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex flex-col font-sans antialiased"
     >
-      <Sidebar />
+      <WindowTitlebar />
 
-      {/* Inset Ledger Workspace Frame */}
-      <div className="flex-1 min-w-0 h-full p-[6px] pl-0 max-[860px]:p-0 flex flex-col">
-        <main className="flex-1 min-h-0 rounded-[10px] max-[860px]:rounded-none border border-[var(--border-default)] max-[860px]:border-0 bg-[var(--bg-surface)] shadow-[var(--shadow-frame)] flex flex-col overflow-hidden">
-          <Topbar />
-          <QuickCaptureBar inputRef={captureInputRef} />
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <Sidebar />
 
-          {!isBriefing && <FilterStrip searchInputRef={searchInputRef} />}
+        {/* Inset Ledger Workspace Frame */}
+        <div className="flex-1 min-w-0 h-full p-[6px] pt-0 pl-0 max-[860px]:p-0 flex flex-col">
+          <main className="flex-1 min-h-0 rounded-[10px] max-[860px]:rounded-none border border-[var(--border-default)] max-[860px]:border-0 bg-[var(--bg-surface)] shadow-[var(--shadow-frame)] flex flex-col overflow-hidden">
+            <Topbar />
 
-          {isBriefing ? <BriefingView /> : showKanban ? <KanbanView /> : <TableView />}
+            {activePage === 'briefing' && <BriefingView />}
+            {activePage === 'all' && (
+              <>
+                <FilterStrip searchInputRef={searchInputRef} />
+                <TableView />
+              </>
+            )}
+            {activePage === 'board' && activeTracker?.traits.pipeline && (
+              <>
+                <FilterStrip searchInputRef={searchInputRef} />
+                <KanbanView />
+              </>
+            )}
+            {activePage === 'deadlines' && activeTracker?.traits.sla && <DeadlinesView />}
+            {activePage === 'print_queue' && activeTracker?.traits.physical && <PrintQueueView />}
+            {activePage === 'completed' && <CompletedView />}
 
-          <StatusFooter />
-        </main>
+            <StatusFooter />
+          </main>
+        </div>
       </div>
 
-      {/* Narrow-viewport Quick Capture FAB */}
-      <button
-        type="button"
-        onClick={() => captureInputRef.current?.focus()}
-        aria-label="Quick capture"
-        className="no-print hidden max-[860px]:flex fixed bottom-10 right-4 z-[var(--z-sticky)] w-12 h-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[var(--shadow-popover)] items-center justify-center active:scale-[0.96] transition-transform duration-[110ms]"
-      >
-        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      </button>
+      {/* Narrow-viewport New Item FAB */}
+      {activeTracker && (
+        <button
+          type="button"
+          onClick={() => setActiveModal({ type: 'new_item', defaultTrackerId: activeTracker.id })}
+          aria-label="New item"
+          className="no-print hidden max-[860px]:flex fixed bottom-10 right-4 z-[var(--z-sticky)] w-12 h-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[var(--shadow-popover)] items-center justify-center active:scale-[0.96] transition-transform duration-[110ms]"
+        >
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
 
       {/* Overlays, Inspector, Modals & Print Views */}
-      {!isBriefing && <BulkActionBar />}
+      {showBulkBar && <BulkActionBar />}
       <ItemInspector />
       <CommandPalette />
+      <NewItemModal />
       <NewTrackerModal />
       <TrackerSettingsModal />
       <SettingsModal />
@@ -245,7 +274,7 @@ export function App() {
       <StampTicketHud />
       <UndoToast />
 
-      {/* First-Run Onboarding & Casual Screen Lock */}
+      {/* First-Run Onboarding & Casual Screen Lock (below 36px WindowTitlebar) */}
       {!setupCompleted && <FirstRunSetupModal />}
       {locked && <LocalLockScreen />}
     </div>

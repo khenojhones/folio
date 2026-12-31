@@ -139,7 +139,7 @@ export function SettingsModal() {
       const trimmed = hotkeyInput.trim();
       if (!trimmed) throw new Error('Enter a valid hotkey combination.');
       await client.setGlobalHotkey(trimmed);
-      await updateSettings('global_hotkey', trimmed);
+      await refreshFromDisk();
       return `Global hotkey updated to ${trimmed}.`;
     });
 
@@ -194,7 +194,7 @@ export function SettingsModal() {
       });
       if (!src || typeof src !== 'string') return;
       await client.importFolioArchive(src, folioPassphrase.trim() || undefined);
-      await refreshFromDisk();
+      await refreshFromDisk({ syncLock: true });
       return 'Archive restored safely.';
     });
 
@@ -334,7 +334,7 @@ export function SettingsModal() {
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)]">
-            Folio v1.0
+            Folio v1.1.0
           </span>
           <button
             type="button"
@@ -432,6 +432,42 @@ export function SettingsModal() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                  Workspaces
+                </div>
+                <div className="text-[11.5px] text-[var(--ink-tertiary)]">
+                  {trackers.length <= 1
+                    ? 'Single-workspace mode is active. Add a second workspace to enable switching.'
+                    : `${trackers.length} workspaces active. Switch from the top of the sidebar.`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal({ type: 'new_tracker' })}
+                className="h-[28px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--ink-primary)] shrink-0"
+              >
+                Add Workspace...
+              </button>
+            </div>
+            {trackers.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {trackers.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveModal({ type: 'tracker_settings', trackerId: t.id })}
+                    className="h-[24px] px-2 rounded-[5px] border border-[var(--border-default)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] text-[11.5px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1 pt-2 border-t border-[var(--border-subtle)]">

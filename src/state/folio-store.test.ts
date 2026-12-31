@@ -450,4 +450,106 @@ describe('folio-store', () => {
     expect(disabledHook.result.current.locked).toBe(false);
     expect(disabledMock.client.lockApp).not.toHaveBeenCalled();
   });
+
+  it('refreshFromDisk syncs lock state on vault change or syncLock option, not same-vault refresh', async () => {
+    let lockEnabled = false;
+    let currentVaultPath = 'C:\\VaultA';
+    const mock = createMockClient({
+      settings: { setup_completed: true },
+      lockEnabled: false,
+    });
+    (mock.client.getLockState as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
+      enabled: lockEnabled,
+      auto_lock_minutes: 15,
+    }));
+    (mock.client.getVaultInfo as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
+      vault_path: currentVaultPath,
+      db_path: `${currentVaultPath}\\core.sqlite`,
+      is_portable: false,
+      exists: true,
+    }));
+
+    const { result } = renderHook(() => useFolio(), { wrapper: makeWrapper(mock.client) });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.locked).toBe(false);
+
+    // Same vault refresh stays unlocked
+    lockEnabled = true;
+    await act(async () => {
+      await result.current.refreshFromDisk();
+    });
+    expect(result.current.locked).toBe(false);
+
+    // Explicit syncLock (e.g., after .folio archive restore) locks immediately
+    await act(async () => {
+      await result.current.refreshFromDisk({ syncLock: true });
+    });
+    expect(result.current.locked).toBe(true);
+
+    // Unlock and switch to another vault whose lock is enabled -> locks immediately
+    await act(async () => {
+      await result.current.unlockApp('1234');
+    });
+    expect(result.current.locked).toBe(false);
+    currentVaultPath = 'C:\\VaultB';
+    await act(async () => {
+      await result.current.refreshFromDisk();
+    });
+    expect(result.current.locked).toBe(true);
+  });
+
+  it('single-workspace first-run setup saves custom name, traits, and calendar, and auto-falls back disabled trait pages', async () => {
+    const customCalendar = {
+      ...DEFAULT_CALENDAR_CONFIG,
+      work_days: [1, 2, 3, 4, 5, 6],
+      work_start: '09:00',
+      work_end: '18:00',
+    };
+    const mock = createMockClient({
+      settings: { setup_completed: false },
+      trackers: [],
+    });
+
+    const { result } = renderHook(() => useFolio(), { wrapper: makeWrapper(mock.client) });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.completeFirstRunSetup({
+        preset: 'software',
+        workspaceName: 'Backend Team',
+        traits: {
+          pipeline: true,
+          sla: true,
+          physical: false,
+          hierarchy: true,
+          metrics: true,
+        },
+        calendarConfig: customCalendar,
+        operatorName: 'Khen',
+        theme: 'dark',
+        includeSamples: false,
+      });
+    });
+
+    expect(result.current.trackers).toHaveLength(1);
+    const created = result.current.trackers[0];
+    expect(created.name).toBe('Backend Team');
+    expect(created.traits.sla).toBe(true);
+    expect(created.traits.physical).toBe(false);
+    expect(result.current.activeTracker?.id).toBe(created.id);
+    expect(result.current.settings.calendar_config.work_start).toBe('09:00');
+    expect(result.current.settings.show_operator_switcher).toBe(false);
+
+    // Navigate to Deadlines, then disable SLA -> auto-fallback to 'all'
+    act(() => result.current.setActivePage('deadlines'));
+    expect(result.current.activePage).toBe('deadlines');
+
+    await act(async () => {
+      await result.current.upsertTracker({
+        ...created,
+        traits: { ...created.traits, sla: false },
+      });
+    });
+    await waitFor(() => expect(result.current.activePage).toBe('all'));
+  });
 });

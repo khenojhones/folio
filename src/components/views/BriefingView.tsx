@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { classifyBriefing } from '../../core/briefing-classifier';
 import { nowIsoInTz } from '../../core/datetime';
-import { INKS } from '../../core/presets';
 import { evaluateItemSla, type SlaSnapshot } from '../../core/sla-engine';
 import type { Item, Tracker } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
 import { SlaPill } from '../shared/SlaPill';
 import { StatusPill } from '../shared/StatusPill';
 import { SubitemBadge } from '../shared/SubitemBadge';
+import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 const NONE_SLA: SlaSnapshot = {
   state: 'none',
@@ -24,7 +24,7 @@ interface BriefingSectionProps {
   trackersById: Record<string, Tracker>;
   slaByItemId: Record<string, SlaSnapshot>;
   subtasksByItemId: Record<string, Array<{ done: number; deleted_at: number | null }>>;
-  theme: 'light' | 'dark';
+  showTrackerLabel: boolean;
   showContextNote?: boolean;
   onSelect: (itemId: string) => void;
 }
@@ -36,7 +36,7 @@ function BriefingSection({
   trackersById,
   slaByItemId,
   subtasksByItemId,
-  theme,
+  showTrackerLabel,
   showContextNote = false,
   onSelect,
 }: BriefingSectionProps) {
@@ -45,13 +45,6 @@ function BriefingSection({
   return (
     <section className="flex flex-col">
       <div className="h-[30px] px-3.5 bg-[var(--bg-subtle)] border-y border-[var(--border-subtle)] flex items-center gap-2 sticky top-0 z-[var(--z-sticky)]">
-        {accentColor && (
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: accentColor }}
-            aria-hidden="true"
-          />
-        )}
         <h2
           className="text-[10.5px] leading-[16px] font-semibold uppercase tracking-[0.055em]"
           style={{ color: accentColor ?? 'var(--ink-tertiary)' }}
@@ -67,33 +60,25 @@ function BriefingSection({
         {items.map((item) => {
           const tracker = trackersById[item.tracker_id];
           if (!tracker) return null;
-          const inkDef = INKS.find((i) => i.key === tracker.ink) ?? INKS[0];
-          const pipColor = theme === 'dark' ? inkDef.darkHex : inkDef.lightHex;
           const status = tracker.statuses.find((s) => s.id === item.status_id);
           const sla = slaByItemId[item.id] ?? NONE_SLA;
           const subtasks = (subtasksByItemId[item.id] ?? []).filter((s) => s.deleted_at === null);
           const doneCount = subtasks.filter((s) => s.done === 1).length;
           const note = item.last_context_note.trim();
+          const isBreached = sla.state === 'breach' && status?.category !== 'done';
 
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              style={
-                sla.state === 'breach' && status?.category !== 'done'
-                  ? { boxShadow: 'inset 2.5px 0 0 var(--sla-breach-fg)' }
-                  : undefined
-              }
-              className="w-full px-3.5 py-2 text-left bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] transition-colors duration-[110ms] flex items-center gap-3 cursor-pointer"
+              className={[
+                'w-full px-3.5 py-2 text-left transition-colors duration-[110ms] flex items-center gap-3 cursor-pointer',
+                isBreached
+                  ? 'bg-[color-mix(in_srgb,var(--sla-breach-bg)_38%,var(--bg-surface))] hover:bg-[color-mix(in_srgb,var(--sla-breach-bg)_55%,var(--bg-surface))]'
+                  : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]',
+              ].join(' ')}
             >
-              <span
-                className="w-[7px] h-[7px] rounded-full shrink-0"
-                style={{ backgroundColor: pipColor }}
-                title={tracker.name}
-                aria-hidden="true"
-              />
-
               {tracker.traits.physical && item.code && (
                 <span className="font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink-tertiary)] shrink-0 w-[68px]">
                   {item.code}
@@ -112,9 +97,11 @@ function BriefingSection({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] text-[var(--ink-tertiary)] max-[720px]:hidden">
-                  {tracker.name}
-                </span>
+                {showTrackerLabel && (
+                  <span className="text-[11px] text-[var(--ink-tertiary)] max-[720px]:hidden">
+                    {tracker.name}
+                  </span>
+                )}
 
                 {tracker.traits.hierarchy && subtasks.length > 0 && (
                   <SubitemBadge done={doneCount} total={subtasks.length} />
@@ -205,51 +192,49 @@ export function BriefingView() {
     buckets.active.length +
     buckets.paused.length;
 
+  const hasMultipleWorkspaces = trackers.length > 1;
+
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[var(--bg-surface)]">
-      {/* Cross-tracker filter chips */}
-      <div className="min-h-[38px] px-3.5 py-1.5 border-b border-[var(--border-subtle)] flex items-center gap-1.5 overflow-x-auto shrink-0">
-        <button
-          type="button"
-          onClick={() => setTrackerFilter(null)}
-          className={[
-            'h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap transition-colors duration-[110ms] cursor-pointer',
-            trackerFilter === null
-              ? 'bg-[var(--ink-primary)] border-[var(--ink-primary)] text-[var(--ink-inverse)]'
-              : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
-          ].join(' ')}
-        >
-          All Trackers
-        </button>
+      {/* Cross-workspace filter chips (shown ONLY when user has > 1 workspace) */}
+      {hasMultipleWorkspaces && (
+        <div className="min-h-[38px] px-3.5 py-1.5 border-b border-[var(--border-subtle)] flex items-center gap-1.5 overflow-x-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setTrackerFilter(null)}
+            className={[
+              'h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap transition-colors duration-[110ms] cursor-pointer',
+              trackerFilter === null
+                ? 'bg-[var(--ink-primary)] border-[var(--ink-primary)] text-[var(--ink-inverse)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
+            ].join(' ')}
+          >
+            All Workspaces
+          </button>
 
-        {trackers.map((tracker) => {
-          const inkDef = INKS.find((i) => i.key === tracker.ink) ?? INKS[0];
-          const pipColor = settings.theme === 'dark' ? inkDef.darkHex : inkDef.lightHex;
-          const active = trackerFilter === tracker.id;
-          const count = countsByTracker[tracker.id] ?? 0;
-          return (
-            <button
-              key={tracker.id}
-              type="button"
-              onClick={() => setTrackerFilter(active ? null : tracker.id)}
-              className={[
-                'h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-[110ms] cursor-pointer',
-                active
-                  ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
-              ].join(' ')}
-            >
-              <span
-                className="w-[7px] h-[7px] rounded-full shrink-0"
-                style={{ backgroundColor: pipColor }}
-                aria-hidden="true"
-              />
-              <span>{tracker.name}</span>
-              <span className="font-mono text-[10.5px] tabular-nums opacity-75">{count}</span>
-            </button>
-          );
-        })}
-      </div>
+          {trackers.map((tracker) => {
+            const active = trackerFilter === tracker.id;
+            const count = countsByTracker[tracker.id] ?? 0;
+            return (
+              <button
+                key={tracker.id}
+                type="button"
+                onClick={() => setTrackerFilter(active ? null : tracker.id)}
+                className={[
+                  'h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-[110ms] cursor-pointer',
+                  active
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
+                ].join(' ')}
+              >
+                <WorkspaceIcon iconKey={tracker.icon_key} size={12} />
+                <span>{tracker.name}</span>
+                <span className="font-mono text-[10.5px] tabular-nums opacity-75">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Scrollable briefing body */}
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -270,7 +255,7 @@ export function BriefingView() {
               All clear for today
             </h2>
             <p className="text-[12.5px] text-[var(--ink-tertiary)] mt-1 max-w-[340px]">
-              Nothing overdue, expiring soon, or actively in flight. Capture a new item above when work arrives.
+              Nothing overdue, expiring soon, or actively in flight. Use New above when work arrives.
             </p>
           </div>
         ) : (
@@ -282,7 +267,7 @@ export function BriefingView() {
               trackersById={trackersById}
               slaByItemId={slaByItemId}
               subtasksByItemId={subtasksByItemId}
-              theme={settings.theme}
+              showTrackerLabel={hasMultipleWorkspaces}
               onSelect={setSelectedItemId}
             />
             <BriefingSection
@@ -292,7 +277,7 @@ export function BriefingView() {
               trackersById={trackersById}
               slaByItemId={slaByItemId}
               subtasksByItemId={subtasksByItemId}
-              theme={settings.theme}
+              showTrackerLabel={hasMultipleWorkspaces}
               onSelect={setSelectedItemId}
             />
             <BriefingSection
@@ -301,7 +286,7 @@ export function BriefingView() {
               trackersById={trackersById}
               slaByItemId={slaByItemId}
               subtasksByItemId={subtasksByItemId}
-              theme={settings.theme}
+              showTrackerLabel={hasMultipleWorkspaces}
               showContextNote
               onSelect={setSelectedItemId}
             />
@@ -312,7 +297,7 @@ export function BriefingView() {
               trackersById={trackersById}
               slaByItemId={slaByItemId}
               subtasksByItemId={subtasksByItemId}
-              theme={settings.theme}
+              showTrackerLabel={hasMultipleWorkspaces}
               onSelect={setSelectedItemId}
             />
           </div>
@@ -377,9 +362,11 @@ export function BriefingView() {
                         {item.title}
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] text-[var(--ink-tertiary)] max-[720px]:hidden">
-                          {tracker.name}
-                        </span>
+                        {hasMultipleWorkspaces && (
+                          <span className="text-[11px] text-[var(--ink-tertiary)] max-[720px]:hidden">
+                            {tracker.name}
+                          </span>
+                        )}
                         {tracker.traits.pipeline && status && <StatusPill status={status} />}
                         {tracker.traits.sla && sla.state !== 'none' && <SlaPill snapshot={sla} />}
                       </div>

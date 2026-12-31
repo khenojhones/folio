@@ -78,6 +78,8 @@ export const BLUEPRINT_PRESETS: BlueprintPreset[] = [
       placeholder: 'Log request or document... (@3d, @7d, @20d, @yesterday)',
       secondaryLabel: 'Applicant / Desk',
       codePrefix: 'D1',
+      itemSingular: 'Record',
+      itemPlural: 'Records',
     },
     statuses: [
       { id: 'received', label: 'Received', color: '#57534c', category: 'backlog' },
@@ -110,6 +112,8 @@ export const BLUEPRINT_PRESETS: BlueprintPreset[] = [
       placeholder: 'Add task or bug... (@5pts, @high)',
       secondaryLabel: 'Area',
       codePrefix: 'ENG',
+      itemSingular: 'Task',
+      itemPlural: 'Tasks',
     },
     statuses: [
       { id: 'backlog', label: 'Backlog', color: '#878176', category: 'backlog' },
@@ -147,6 +151,8 @@ export const BLUEPRINT_PRESETS: BlueprintPreset[] = [
       placeholder: 'Log incoming mail, parcel, or record...',
       secondaryLabel: 'Sender / Source',
       codePrefix: 'LOG',
+      itemSingular: 'Entry',
+      itemPlural: 'Entries',
     },
     statuses: [
       { id: 'logged', label: 'Logged', color: '#187556', category: 'active' },
@@ -176,6 +182,8 @@ export const BLUEPRINT_PRESETS: BlueprintPreset[] = [
       placeholder: 'Add a task... (@high)',
       secondaryLabel: 'Context',
       codePrefix: 'PER',
+      itemSingular: 'Task',
+      itemPlural: 'Tasks',
     },
     statuses: [
       { id: 'todo', label: 'To Do', color: '#57534c', category: 'backlog' },
@@ -201,11 +209,25 @@ function generateUuid(): string {
   });
 }
 
+export function getTrackerItemLabels(tracker: Tracker | null): {
+  singular: string;
+  plural: string;
+} {
+  if (!tracker) return { singular: 'Item', plural: 'Items' };
+  const singular = tracker.vocabulary.itemSingular?.trim() || 'Item';
+  const plural = tracker.vocabulary.itemPlural?.trim() || `${singular}s`;
+  return { singular, plural };
+}
+
 export function createTrackerFromPreset(
   key: PresetKey,
   name: string,
   ink: InkName,
-  nowIso: string
+  nowIso: string,
+  overrides?: {
+    traits?: TraitFlags;
+    vocabulary?: Partial<TrackerVocabulary>;
+  }
 ): Tracker {
   const preset = BLUEPRINT_PRESETS.find((p) => p.key === key);
   if (!preset) {
@@ -216,8 +238,11 @@ export function createTrackerFromPreset(
     name: name.trim() || preset.name,
     ink,
     icon_key: preset.icon_key,
-    traits: { ...preset.traits },
-    vocabulary: { ...preset.vocabulary },
+    traits: overrides?.traits ? { ...overrides.traits } : { ...preset.traits },
+    vocabulary: {
+      ...preset.vocabulary,
+      ...(overrides?.vocabulary ?? {}),
+    },
     statuses: preset.statuses.map((s) => ({ ...s })),
     custom_fields: preset.custom_fields.map((f) => ({
       ...f,
@@ -227,6 +252,57 @@ export function createTrackerFromPreset(
       tiers: preset.sla_rules.tiers.map((t) => ({ ...t })),
       defaultTier: preset.sla_rules.defaultTier,
       warningPct: preset.sla_rules.warningPct,
+    },
+    next_seq: 1,
+    sort_order: 0,
+    is_archived: 0,
+    deleted_at: null,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+}
+
+export function createCustomTracker(
+  name: string,
+  ink: InkName,
+  traits: TraitFlags,
+  nowIso: string
+): Tracker {
+  const cleanName = name.trim() || 'My Workspace';
+  const prefix =
+    cleanName
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 3)
+      .toUpperCase() || 'ITM';
+  return {
+    id: generateUuid(),
+    name: cleanName,
+    ink,
+    icon_key: 'layers',
+    traits: { ...traits },
+    vocabulary: {
+      statusLabel: 'Status',
+      placeholder: traits.sla
+        ? 'Add an item... (@3d, @7d, @high)'
+        : traits.metrics
+          ? 'Add an item... (@3pts, @high)'
+          : 'Add an item...',
+      secondaryLabel: 'Details',
+      codePrefix: prefix,
+      itemSingular: 'Item',
+      itemPlural: 'Items',
+    },
+    statuses: [
+      { id: 'todo', label: 'To Do', color: '#57534c', category: 'backlog' },
+      { id: 'in_progress', label: 'In Progress', color: '#244cc8', category: 'active' },
+      { id: 'waiting', label: 'Waiting', color: '#9f5407', category: 'paused' },
+      { id: 'done', label: 'Done', color: '#0e7449', category: 'done' },
+    ],
+    custom_fields: [],
+    sla_rules: {
+      tiers: DEFAULT_SLA_RULES.tiers.map((t) => ({ ...t })),
+      defaultTier: DEFAULT_SLA_RULES.defaultTier,
+      warningPct: DEFAULT_SLA_RULES.warningPct,
     },
     next_seq: 1,
     sort_order: 0,

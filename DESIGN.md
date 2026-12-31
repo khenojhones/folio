@@ -1,4 +1,4 @@
-# DESIGN.md — Folio v1.0 Design System
+# DESIGN.md — Folio v1.1 Design System
 
 > **Usage for AI Coding Agents:** Treat this document as the strict visual, layout, interaction, overlay, print, and motion contract for all UI implementation. Every view, component, modal, and transition MUST adhere to the tokens, ink accents, density rules, z-index scale, trait-visibility matrix, and animation choreography defined below.
 >
@@ -15,7 +15,10 @@ Folio (*Latin: leaf, sheet of paper, or numbered archival page*) bridges **physi
 3. **Physical-Digital Tactile Micro-Details:**
    - **Perforated Stamp-Ticket HUD:** Logging a physical item pops a compact desk-ticket HUD with a dashed tear-line, crisp `38px` monospace Control Code (`D1-049`) landing with a tactile stamp-settle animation, and a live 4-second countdown bar (pauses on hover).
    - **SLA Runway Burn Bar & Frozen Hatch:** SLA pills include a razor-thin `2px` bottom runway indicator; paused clocks display a subtle diagonal-hatch pattern (`repeating-linear-gradient(-45deg, ...)`) with a dashed border so "frozen time" is unmistakable in 100ms.
-   - **Breached & Focused Row Rule:** Breached active rows show an inset `2.5px` left `--sla-breach-fg` rule; keyboard-focused rows (`J`/`K`) show an inset `2.5px` left `--accent` rule.
+   - **Calm Breach Wash & Focus Ring (Zero Left Stripes):** Breached active rows use a subtle crimson surface wash plus `SlaPill`; keyboard-focused rows (`J`/`K`) use hover background plus an inset `1px` `--border-strong` ring. Avoid left-edge `2.5px` accent bars and decorative dots; use semantic SVG `StatusIcon` glyphs (`backlog`, `active`, `paused`, `done`) and crisp `WorkspaceIcon` line icons instead.
+   - **Integrated Frameless Window Chrome:** The main desktop window uses a `36px` canvas-blended `WindowTitlebar` (`decorations: false`, `shadow: true`) with draggable regions and flush top-right window controls (`—`, `□`/restore, `×`). Window size and maximized state persist across launches, while position always centers dynamically on the active monitor's work area.
+   - **Single-Workspace Purpose Navigation:** New users see a single tailored workspace with trait-derived sidebar pages (*Today's Briefing*, *All [Records/Tasks/Entries]*, *Board*, *Deadlines*, *Codes & Print*, *Completed*) and a serene full-screen 1-by-1 First-Run Setup. Multi-workspace switching appears only after the user adds a second workspace in *Settings → General*.
+   - **Centered New Item Modal:** Creation uses a primary Topbar `+ New [Item]` button (and `N` shortcut) opening a centered `540px` `NewItemModal` with live `@3d`/`@5pts`/`@high` parsing, optional context note, trait-adaptive controls, and a *Create another* toggle.
    - **Interactive Working-Hours Pill:** When the SLA trait is active, a clickable working-clock badge (`Mon–Fri · 08–17`) opens the **Working Calendar & Holiday Middle Modal** so clerks can declare sudden holidays/work suspensions and immediately recalculate active deadlines.
 4. **Compact, High-Signal Density:** Data owns **>84%** of the viewport. Table rows are `38px` tall (`44px` in Airy density toggle); zero hero banners or marketing fluff inside the app shell.
 5. **Choreographed, Purposeful Motion:** GPU-composited (`transform`, `opacity`, SVG `stroke-dashoffset`) physics—including a spring-gliding sidebar indicator, animated checkmark stroke-draw, smooth segmented switcher, centered dialog rise-and-scale, and `<16ms` optimistic feedback.

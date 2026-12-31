@@ -6,11 +6,51 @@ use crate::vault::{self, StorageDiagnostics, VaultInfo, VaultSession};
 use serde_json::{Map, Value};
 use std::path::Path;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 pub struct AppState {
     pub session: Mutex<VaultSession>,
     pub is_locked: Mutex<bool>,
+}
+
+pub fn ensure_unlocked(is_locked: bool) -> Result<(), String> {
+    if is_locked {
+        return Err("Folio is locked. Unlock before creating items.".to_string());
+    }
+    Ok(())
+}
+
+fn hide_capture_if_open(app: &AppHandle) {
+    if let Some(cap) = app.get_webview_window("capture") {
+        let _ = cap.hide();
+    }
+}
+
+fn sync_runtime_after_vault_change(app: &AppHandle, state: &AppState, session: &VaultSession) {
+    let enabled = session
+        .db()
+        .ok()
+        .and_then(|db| queries::get_raw_setting(&db.conn, "local_lock").ok().flatten())
+        .and_then(|v| v.get("enabled").and_then(|b| b.as_bool()))
+        .unwrap_or(false);
+
+    if let Ok(mut locked) = state.is_locked.lock() {
+        *locked = enabled;
+    }
+    if enabled {
+        hide_capture_if_open(app);
+    }
+
+    let hotkey = session
+        .db()
+        .ok()
+        .and_then(|db| queries::get_raw_setting(&db.conn, "global_hotkey").ok().flatten())
+        .and_then(|v| v.as_str().map(str::to_string))
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| crate::hotkey::DEFAULT_HOTKEY.to_string());
+    if let Err(err) = crate::hotkey::register_or_rebind_hotkey(app, &hotkey) {
+        eprintln!("[folio] Warning: {err}");
+    }
 }
 
 #[tauri::command]
@@ -27,12 +67,18 @@ pub fn open_vault_folder(state: State<'_, AppState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn change_vault_folder(
+    app: AppHandle,
     state: State<'_, AppState>,
     new_path: String,
     mode: String,
 ) -> Result<VaultInfo, String> {
     let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
-    session.change_vault_folder(Path::new(&new_path), &mode)
+    let info = session.change_vault_folder(Path::new(&new_path), &mode)?;
+    if !info.is_portable {
+        vault::save_default_vault_pointer(Path::new(&info.vault_path))?;
+    }
+    sync_runtime_after_vault_change(&app, &state, &session);
+    Ok(info)
 }
 
 #[tauri::command]
@@ -120,6 +166,8 @@ pub fn create_item(
     item: Item,
     initial_event: ItemEvent,
 ) -> Result<Item, String> {
+    let is_locked = *state.is_locked.lock().map_err(|_| "lock state poisoned".to_string())?;
+    ensure_unlocked(is_locked)?;
     let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
     queries::create_item(&mut session.db_mut()?.conn, item, initial_event)
 }
@@ -244,12 +292,15 @@ pub fn export_folio_archive(
 
 #[tauri::command]
 pub fn import_folio_archive(
+    app: AppHandle,
     state: State<'_, AppState>,
     src_path: String,
     passphrase: Option<String>,
 ) -> Result<(), String> {
     let mut session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
-    session.import_folio_archive(Path::new(&src_path), passphrase.as_deref())
+    session.import_folio_archive(Path::new(&src_path), passphrase.as_deref())?;
+    sync_runtime_after_vault_change(&app, &state, &session);
+    Ok(())
 }
 
 #[tauri::command]
@@ -331,7 +382,7 @@ pub fn verify_local_lock(state: State<'_, AppState>, passphrase: String) -> Resu
 }
 
 #[tauri::command]
-pub fn lock_app(state: State<'_, AppState>) -> Result<(), String> {
+pub fn lock_app(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let enabled = {
         let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
         let raw = queries::get_raw_setting(&session.db()?.conn, "local_lock")?;
@@ -343,6 +394,7 @@ pub fn lock_app(state: State<'_, AppState>) -> Result<(), String> {
     if enabled {
         let mut locked = state.is_locked.lock().map_err(|_| "lock state poisoned".to_string())?;
         *locked = true;
+        hide_capture_if_open(&app);
     }
     Ok(())
 }
@@ -404,4 +456,15 @@ pub fn set_global_hotkey(
 pub fn notify_items_changed(app: AppHandle) -> Result<(), String> {
     app.emit("folio://items-changed", ())
         .map_err(|e| format!("Failed to emit items-changed event: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_ensure_unlocked_blocks_when_locked() {
+        assert!(ensure_unlocked(true).is_err());
+        assert!(ensure_unlocked(false).is_ok());
+    }
 }

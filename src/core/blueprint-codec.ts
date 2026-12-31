@@ -76,6 +76,8 @@ function cloneVocabulary(vocab: TrackerVocabulary): TrackerVocabulary {
     placeholder: vocab.placeholder,
     secondaryLabel: vocab.secondaryLabel,
     codePrefix: vocab.codePrefix,
+    ...(vocab.itemSingular !== undefined ? { itemSingular: vocab.itemSingular } : {}),
+    ...(vocab.itemPlural !== undefined ? { itemPlural: vocab.itemPlural } : {}),
   };
 }
 
@@ -203,6 +205,12 @@ export function parseBlueprint(json: string): ParseBlueprintResult {
     placeholder: bp.vocabulary.placeholder as string,
     secondaryLabel: bp.vocabulary.secondaryLabel as string,
     codePrefix: bp.vocabulary.codePrefix as string,
+    ...(typeof bp.vocabulary.itemSingular === 'string'
+      ? { itemSingular: bp.vocabulary.itemSingular }
+      : {}),
+    ...(typeof bp.vocabulary.itemPlural === 'string'
+      ? { itemPlural: bp.vocabulary.itemPlural }
+      : {}),
   };
 
   if (!Array.isArray(bp.statuses) || bp.statuses.length === 0) {
