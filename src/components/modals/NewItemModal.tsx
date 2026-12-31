@@ -79,7 +79,7 @@ export function NewItemModal() {
     return parseQuickInput(titleInput, targetTracker.traits, targetTracker.sla_rules);
   }, [titleInput, targetTracker]);
 
-  if (!isOpen || !targetTracker || !parsed) {
+  if (!targetTracker || !parsed) {
     return null;
   }
 
@@ -158,6 +158,7 @@ export function NewItemModal() {
 
   return (
     <ModalShell
+      open={isOpen}
       title={`New ${singular}`}
       subtitle={trackers.length > 1 ? targetTracker.name : undefined}
       onClose={handleClose}

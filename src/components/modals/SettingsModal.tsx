@@ -114,8 +114,6 @@ export function SettingsModal() {
     }
   }, [isOpen, tab, loadTrash]);
 
-  if (!isOpen) return null;
-
   const handleClose = () => setActiveModal(null);
 
   const runAction = async (fn: () => Promise<string | void>) => {
@@ -327,14 +325,15 @@ export function SettingsModal() {
 
   return (
     <ModalShell
+      open={isOpen}
       title="Settings"
       subtitle="Saved on this device. No account or cloud sync required."
       onClose={handleClose}
-      width={520}
+      width={660}
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)]">
-            Folio v1.1.1
+            Folio v1.2.0
           </span>
           <button
             type="button"
@@ -346,36 +345,40 @@ export function SettingsModal() {
         </>
       }
     >
-      {/* 6 Calm Tabs */}
-      <div
-        role="tablist"
-        aria-label="Settings sections"
-        className="flex flex-wrap gap-1 pb-2 border-b border-[var(--border-subtle)]"
-      >
-        {TABS.map((t) => {
-          const active = t.key === tab;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setTab(t.key);
-                setFeedback(null);
-              }}
-              className={[
-                'h-[28px] px-2.5 rounded-[6px] text-[11.5px] font-medium transition-colors duration-[110ms]',
-                active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]'
-                  : 'text-[var(--ink-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]',
-              ].join(' ')}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <div className="grid grid-cols-[164px_1fr] gap-4 max-[620px]:grid-cols-1">
+        {/* Left Navigation Sidebar */}
+        <div
+          role="tablist"
+          aria-label="Settings sections"
+          className="flex flex-col gap-0.5 max-[620px]:flex-row max-[620px]:flex-wrap max-[620px]:pb-2 max-[620px]:border-b max-[620px]:border-[var(--border-subtle)] pr-1 max-[620px]:pr-0"
+        >
+          {TABS.map((t) => {
+            const active = t.key === tab;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setTab(t.key);
+                  setFeedback(null);
+                }}
+                className={[
+                  'h-[32px] px-2.5 rounded-[7px] text-left text-[12px] font-medium transition-colors duration-[110ms] flex items-center gap-2',
+                  active
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]',
+                ].join(' ')}
+              >
+                <span className="truncate">{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right Content Pane */}
+        <div className="min-w-0 flex flex-col gap-3">
 
       {/* Tab 1: General */}
       {tab === 'general' && (
@@ -679,21 +682,30 @@ export function SettingsModal() {
       {/* Tab 3: Shared Desk */}
       {tab === 'shared_desk' && (
         <div role="tabpanel" className="flex flex-col gap-3">
-          <label className="flex items-center gap-2 text-[12.5px] text-[var(--ink-primary)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={settings.show_operator_switcher}
-              onChange={(e) =>
-                void updateSettings('show_operator_switcher', e.target.checked)
-              }
-              className="w-4 h-4 accent-[var(--accent)]"
-            />
-            <span>Show Active Operator switcher in topbar</span>
-          </label>
+          <div className="p-3 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 flex flex-col gap-1.5">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                  Show active staff switcher in topbar
+                </div>
+                <div className="text-[11.5px] text-[var(--ink-tertiary)]">
+                  Great for shared front-desk PCs — stamps history logs and claim stubs with who is on duty.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.show_operator_switcher}
+                onChange={(e) =>
+                  void updateSettings('show_operator_switcher', e.target.checked)
+                }
+                className="w-4 h-4 shrink-0 accent-[var(--accent)]"
+              />
+            </label>
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-              Operators
+              Desk Staff
             </span>
             <div className="flex gap-1.5">
               <input
@@ -706,7 +718,7 @@ export function SettingsModal() {
                     void handleAddOperator();
                   }
                 }}
-                placeholder="Add operator name..."
+                placeholder="Add staff member name..."
                 className="flex-1 h-[30px] px-2.5 rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[12px] text-[var(--ink-primary)]"
               />
               <button
@@ -974,6 +986,8 @@ export function SettingsModal() {
           {feedback.text}
         </div>
       )}
+        </div>
+      </div>
     </ModalShell>
   );
 }

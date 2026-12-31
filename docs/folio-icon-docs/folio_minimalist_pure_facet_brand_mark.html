@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folio — Minimalist Pure Facet Brand Identity</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter & Plus Jakarta Sans Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       FOLIO BRAND TOKENS — SURFACE THEMES (Pure White, Warm Paper, Carbon Dark)
+       ========================================================================= */
+    :root {
+      --bg-page: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #faf9f6;
+      --border-subtle: #ece9e2;
+      --border-strong: #ded9cf;
+      --text-primary: #1a2129;
+      --text-secondary: #5f6a77;
+      --text-muted: #929ca8;
+      --pill-active-bg: #1a2129;
+      --pill-active-fg: #ffffff;
+    }
+
+    body[data-surface="paper"] {
+      --bg-page: #f6f3ed;
+      --bg-card: #fcfaf6;
+      --bg-subtle: #f1ece2;
+      --border-subtle: #e5dfd3;
+      --border-strong: #d5cdc0;
+      --text-primary: #192028;
+      --text-secondary: #5c6673;
+      --text-muted: #8b94a0;
+      --pill-active-bg: #192028;
+      --pill-active-fg: #fcfaf6;
+    }
+
+    body[data-surface="dark"] {
+      --bg-page: #13161a;
+      --bg-card: #1a1e24;
+      --bg-subtle: #161a1f;
+      --border-subtle: #282e37;
+      --border-strong: #37404c;
+      --text-primary: #f4eee4;
+      --text-secondary: #98a2b0;
+      --text-muted: #687382;
+      --pill-active-bg: #f4eee4;
+      --pill-active-fg: #13161a;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+
+    /* Wordmark geometric tracking calibrated to the 5:8 Pure Facet mark */
+    .folio-wordmark-caps {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      padding-left: 0.25em;
+      color: var(--text-primary);
+      transition: color 200ms ease;
+    }
+
+    .folio-wordmark-title {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      transition: color 200ms ease;
+    }
+
+    /* Subtle hover elevation on spec cards */
+    .brand-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+      transition: border-color 180ms ease, background-color 220ms ease;
+    }
+
+    /* Clean Sheet Presentation Mode hides auxiliary documentation */
+    body[data-sheet="true"] .sheet-hide {
+      display: none !important;
+    }
+
+    body[data-sheet="true"] #hero-stage {
+      border-color: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      min-height: 70vh;
+    }
+  </style>
+</head>
+
+<body data-surface="white" data-finish="pure" data-lockup="stacked" data-grid="false" data-sheet="false"
+      class="min-h-screen antialiased selection:bg-amber-200/60 selection:text-slate-900">
+
+  <!-- =========================================================================
+       MINIMALIST TOP BRAND STUDIO HEADER
+       ========================================================================= -->
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b transition-colors duration-200"
+          style="background-color: color-mix(in srgb, var(--bg-page) 88%, transparent); border-color: var(--border-subtle);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left Identity Badge -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="header-mini-mark" class="w-7 h-7 flex items-center justify-center shrink-0"></div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight" style="color: var(--text-primary);">
+              Folio — Minimalist Pure Facet
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-medium border"
+                  style="border-color: var(--border-subtle); color: var(--text-secondary);">
+              v2.0
+            </span>
+          </div>
+          <p class="text-xs hidden sm:block" style="color: var(--text-secondary);">
+            4-plane 2:1 isometric monogram · 5:8 golden ratio · zero-seam vector
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Interactive Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+
+        <!-- Surface Switcher -->
+        <div class="inline-flex items-center rounded-xl p-1 border text-xs font-medium"
+             style="border-color: var(--border-subtle); background-color: var(--bg-card);"
+             role="group" aria-label="Background surface">
+          <button type="button" data-set-surface="white" class="ctrl-surface px-2.5 py-1.5 rounded-lg transition-colors">
+            White
+          </button>
+          <button type="button" data-set-surface="paper" class="ctrl-surface px-2.5 py-1.5 rounded-lg transition-colors">
+            Paper
+          </button>
+          <button type="button" data-set-surface="dark" class="ctrl-surface px-2.5 py-1.5 rounded-lg transition-colors">
+            Dark
+          </button>
+        </div>
+
+        <!-- Finish Switcher -->
+        <div class="inline-flex items-center rounded-xl p-1 border text-xs font-medium"
+             style="border-color: var(--border-subtle); background-color: var(--bg-card);"
+             role="group" aria-label="Vector finish">
+          <button type="button" data-set-finish="pure" class="ctrl-finish px-2.5 py-1.5 rounded-lg transition-colors">
+            Pure Facet
+          </button>
+          <button type="button" data-set-finish="flat" class="ctrl-finish px-2.5 py-1.5 rounded-lg transition-colors">
+            Flat
+          </button>
+          <button type="button" data-set-finish="ink" class="ctrl-finish px-2.5 py-1.5 rounded-lg transition-colors">
+            Ink
+          </button>
+          <button type="button" data-set-finish="mono" class="ctrl-finish px-2.5 py-1.5 rounded-lg transition-colors">
+            Mono
+          </button>
+        </div>
+
+        <!-- Clean Sheet Mode Toggle -->
+        <button type="button" id="btn-toggle-sheet"
+                class="px-3 py-2 rounded-xl border text-xs font-medium transition-colors"
+                style="border-color: var(--border-subtle); background-color: var(--bg-card); color: var(--text-primary);">
+          Clean Sheet
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN SINGLE-LOGO PRESENTATION & SPECIFICATION CANVAS
+       ========================================================================= -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+
+    <!-- HERO PRESENTATION STAGE -->
+    <section id="hero-stage"
+             class="brand-card relative rounded-3xl border px-6 py-12 sm:py-16 flex flex-col items-center justify-center overflow-hidden">
+
+      <!-- Top-Left Lockup Mode Switcher (Hidden in Clean Sheet mode) -->
+      <div class="sheet-hide w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 mb-10 sm:mb-12">
+        <div class="inline-flex items-center rounded-xl p-1 border text-xs font-medium"
+             style="border-color: var(--border-subtle); background-color: var(--bg-subtle);"
+             role="group" aria-label="Lockup layout">
+          <button type="button" data-set-lockup="mark" class="ctrl-lockup px-3 py-1.5 rounded-lg transition-colors">
+            Mark Only
+          </button>
+          <button type="button" data-set-lockup="stacked" class="ctrl-lockup px-3 py-1.5 rounded-lg transition-colors">
+            Stacked
+          </button>
+          <button type="button" data-set-lockup="horizontal" class="ctrl-lockup px-3 py-1.5 rounded-lg transition-colors">
+            Horizontal
+          </button>
+        </div>
+
+        <!-- Precision Construction Grid Toggle -->
+        <button type="button" id="btn-toggle-grid"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors"
+                style="border-color: var(--border-subtle); background-color: var(--bg-subtle); color: var(--text-secondary);">
+          <span class="w-2 h-2 rounded-full bg-amber-600/80"></span>
+          Geometry Grid
+        </button>
+      </div>
+
+      <!-- Dynamic Hero Logo Lockup -->
+      <div id="hero-lockup-container" class="flex items-center justify-center min-h-[240px] sm:min-h-[270px] transition-all duration-200">
+        <!-- Populated dynamically based on lockup mode -->
+      </div>
+
+      <!-- Production Export Action Row (Hidden in Clean Sheet mode) -->
+      <div class="sheet-hide mt-12 pt-6 border-t w-full max-w-4xl flex flex-wrap items-center justify-between gap-3"
+           style="border-color: var(--border-subtle);">
+        <div class="text-xs flex items-center gap-2" style="color: var(--text-secondary);">
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded-md border"
+                style="border-color: var(--border-subtle); background-color: var(--bg-subtle);">
+            120×120 viewBox
+          </span>
+          <span>4 exact polygons · aligned on <code class="font-mono">x = 51</code> &amp; <code class="font-mono">y = 52</code></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-copy-svg"
+                  class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors hover:opacity-85"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-subtle); color: var(--text-primary);">
+            Copy Mark SVG
+          </button>
+          <button type="button" id="btn-dl-mark"
+                  class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors hover:opacity-85"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-subtle); color: var(--text-primary);">
+            Mark .SVG
+          </button>
+          <button type="button" id="btn-dl-lockup"
+                  class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors hover:opacity-85"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-subtle); color: var(--text-primary);">
+            Lockup .SVG
+          </button>
+          <button type="button" id="btn-dl-favicon"
+                  class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors hover:opacity-85"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-subtle); color: var(--text-primary);">
+            Favicon .SVG
+          </button>
+          <button type="button" id="btn-dl-png"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 shadow-sm"
+                  style="background-color: var(--pill-active-bg); color: var(--pill-active-fg);">
+            Export 512px PNG
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         REAL-WORLD BRAND SYSTEM TESTS (Hidden in Clean Sheet Mode)
+         ========================================================================= -->
+    <section class="sheet-hide grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Card 1: App Icons & Squircle Surfaces -->
+      <div class="brand-card lg:col-span-5 rounded-2xl border p-6 flex flex-col justify-between gap-5">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+            PWA &amp; Desktop App Icons
+          </h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);">
+            Balanced optically inside iOS, macOS, and Windows squircle frames.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 py-2">
+          <!-- Warm Mineral Light Icon -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="preview-icon-light"
+                 class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[22%] bg-[#FAF7F2] border border-[#E6DFD4] shadow-sm flex items-center justify-center p-2.5">
+            </div>
+            <span class="text-[11px] font-medium" style="color: var(--text-secondary);">Warm Paper</span>
+          </div>
+
+          <!-- Carbon Dark Icon -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="preview-icon-dark"
+                 class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[22%] bg-[#161A20] border border-[#2B323D] shadow-md flex items-center justify-center p-2.5">
+            </div>
+            <span class="text-[11px] font-medium" style="color: var(--text-secondary);">Carbon Dark</span>
+          </div>
+
+          <!-- Crisp Pure White Icon -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="preview-icon-white"
+                 class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[22%] bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-2.5">
+            </div>
+            <span class="text-[11px] font-medium" style="color: var(--text-secondary);">Pure White</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Micro-Scale & Favicon Stress Test -->
+      <div class="brand-card lg:col-span-7 rounded-2xl border p-6 flex flex-col justify-between gap-5">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+            Micro-Scale &amp; Favicon Legibility
+          </h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);">
+            16-unit negative channel preserves crisp separation down to 16×16 browser tabs.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-4 px-2 py-2">
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-16" class="w-4 h-4 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">16px</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-20" class="w-5 h-5 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">20px</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-24" class="w-6 h-6 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">24px</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-32" class="w-8 h-8 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">32px</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-48" class="w-12 h-12 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">48px</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div id="scale-64" class="w-16 h-16 flex items-center justify-center"></div>
+            <span class="font-mono text-[10px]" style="color: var(--text-muted);">64px</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: In-Product UI Context (Browser Tab + Workspace Sidebar Header) -->
+      <div class="brand-card lg:col-span-6 rounded-2xl border p-6 space-y-4">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+            In-App Context Preview
+          </h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);">
+            How the refined Pure Facet mark sits inside a browser tab and Folio's workspace header.
+          </p>
+        </div>
+
+        <!-- Simulated Browser Tab Strip -->
+        <div class="rounded-xl border overflow-hidden" style="border-color: var(--border-subtle); background-color: var(--bg-subtle);">
+          <div class="px-3 pt-2.5 flex items-center gap-2 border-b" style="border-color: var(--border-subtle);">
+            <div class="flex items-center gap-1.5 mr-2 pb-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300/70"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300/70"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300/70"></span>
+            </div>
+            <!-- Active Tab -->
+            <div class="px-3 py-1.5 rounded-t-lg border-x border-t flex items-center gap-2 text-xs font-medium -mb-px"
+                 style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);">
+              <div id="ctx-tab-icon" class="w-3.5 h-3.5 shrink-0"></div>
+              <span class="truncate max-w-[160px]">Folio · 3-7-20 SLA Desk</span>
+            </div>
+          </div>
+
+          <!-- Simulated App Sidebar Topbar -->
+          <div class="px-4 py-3.5 flex items-center justify-between" style="background-color: var(--bg-card);">
+            <div class="flex items-center gap-2.5">
+              <div id="ctx-sidebar-icon" class="w-6 h-6 shrink-0"></div>
+              <span class="folio-wordmark-title text-[15px]">Folio</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded-md border font-mono"
+                    style="border-color: var(--border-subtle); color: var(--text-muted);">
+                Local
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px]" style="color: var(--text-muted);">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>folio.sqlite</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: 4-Plane Facet Anatomy & Swatches -->
+      <div class="brand-card lg:col-span-6 rounded-2xl border p-6 space-y-4">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+            4-Plane Facet Anatomy
+          </h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);">
+            Each plane encodes a pillar of Folio. Click any hex token to copy.
+          </p>
+        </div>
+
+        <div id="facet-swatches" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Populated dynamically for current surface/finish -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Engineering & Refinement Notes -->
+    <footer class="sheet-hide pt-4 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs"
+            style="border-color: var(--border-subtle); color: var(--text-muted);">
+      <span>Refinements over v1: flush <code class="font-mono">x=51</code> spine axis · collinear <code class="font-mono">5:8</code> golden bounds · <code class="font-mono">y=52</code> harmonic lock · directional paper lighting</span>
+      <span>Folio Brand Identity</span>
+    </footer>
+  </main>
+
+  <!-- =========================================================================
+       NON-BLOCKING TOAST NOTIFICATION
+       ========================================================================= -->
+  <div id="toast"
+       class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg"
+       style="background-color: var(--pill-active-bg); color: var(--pill-active-fg);">
+    Copied to clipboard
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION SCRIPT: IMPROVED MINIMALIST PURE FACET VECTOR ENGINE
+       ========================================================================= -->
+  <script>
+    /**
+     * Exact Geometry of the Upgraded Folio "Minimalist Pure Facet" Mark (v2.0)
+     * ------------------------------------------------------------------------
+     * ViewBox: 0 0 120 120
+     * Bounding Box: x = 31..91 (60u), y = 12..108 (96u) => Exact 5:8 (1:1.60) ratio.
+     * Projection: Strict 2:1 isometric axes (slope ±0.5) on all angled edges.
+     * Uniform Modularity: Spine width = 20u, Top arm = 20u, Middle arm = 20u, Base = 20u.
+     * Harmonic Lock: Top inner crease (51,52) aligns horizontally with middle tip (83,52).
+     * Negative Space: 16u open channel between arms for razor-sharp 16px favicon clarity.
+     */
+    const GEOM = {
+      p1: '31,42 91,12 91,32 51,52',       // Plane 1: Warm-Mineral Paper Top Wing
+      p2: '31,42 51,52 51,68 31,98',       // Plane 2: Cool Architectural Slate Spine
+      p3: '31,98 51,68 83,52 83,72 51,88', // Plane 3: Sweeping Terracotta Cross-Fold
+      p4: '31,98 51,88 51,108',            // Plane 4: Grounded Carbon Graphite Base Anchor
+    };
+
+    /**
+     * Curated color palettes per finish & surface mode.
+     * Dark mode gently lifts the Carbon Anchor so the lower triangle stays crisp against #13161A.
+     */
+    function getPalette(finish, isDark) {
+      if (finish === 'mono') {
+        return isDark
+          ? {
+              mode: 'flat',
+              p1: '#FFFFFF', p2: '#B6BFC9', p3: '#737D8A', p4: '#3B4450',
+              stroke: '#13161A', strokeW: 1.4,
+              meta: [
+                { role: 'Plane 1 · Top Wing', label: 'Pure White', hex: '#FFFFFF' },
+                { role: 'Plane 2 · Spine', label: 'Light Slate', hex: '#B6BFC9' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Mid Graphite', hex: '#737D8A' },
+                { role: 'Plane 4 · Base Anchor', label: 'Deep Slate', hex: '#3B4450' },
+              ],
+            }
+          : {
+              mode: 'flat',
+              p1: '#E6E9EE', p2: '#9AA3AE', p3: '#4E5763', p4: '#181E26',
+              stroke: '#181E26', strokeW: 1.4,
+              meta: [
+                { role: 'Plane 1 · Top Wing', label: 'Chalk Tone', hex: '#E6E9EE' },
+                { role: 'Plane 2 · Spine', label: 'Cool Midtone', hex: '#9AA3AE' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Slate Charcoal', hex: '#4E5763' },
+                { role: 'Plane 4 · Base Anchor', label: 'Pure Ink', hex: '#181E26' },
+              ],
+            };
+      }
+
+      if (finish === 'ink') {
+        return isDark
+          ? {
+              mode: 'flat',
+              p1: '#F7F0E5', p2: '#8996A5', p3: '#E08657', p4: '#343E4B',
+              stroke: '#0E1115', strokeW: 2.1,
+              meta: [
+                { role: 'Plane 1 · Paper Wing', label: 'Warm Parchment', hex: '#F7F0E5' },
+                { role: 'Plane 2 · Spine', label: 'Archival Slate', hex: '#8996A5' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Lit Terracotta', hex: '#E08657' },
+                { role: 'Plane 4 · Anchor', label: 'Lifted Carbon', hex: '#343E4B' },
+              ],
+            }
+          : {
+              mode: 'flat',
+              p1: '#F4ECE0', p2: '#7D8A99', p3: '#D5794B', p4: '#232C36',
+              stroke: '#1A2129', strokeW: 2.1,
+              meta: [
+                { role: 'Plane 1 · Paper Wing', label: 'Warm Paper', hex: '#F4ECE0' },
+                { role: 'Plane 2 · Spine', label: 'Mineral Slate', hex: '#7D8A99' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Terracotta', hex: '#D5794B' },
+                { role: 'Plane 4 · Anchor', label: 'Carbon Ink', hex: '#232C36' },
+              ],
+            };
+      }
+
+      if (finish === 'flat') {
+        return isDark
+          ? {
+              mode: 'flat',
+              p1: '#F8F1E6', p2: '#8B98A8', p3: '#E38859', p4: '#374250',
+              stroke: 'seam', strokeW: 0.45,
+              meta: [
+                { role: 'Plane 1 · Paper Wing', label: 'Warm Parchment', hex: '#F8F1E6' },
+                { role: 'Plane 2 · Spine', label: 'Cool Slate', hex: '#8B98A8' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Bright Clay', hex: '#E38859' },
+                { role: 'Plane 4 · Anchor', label: 'Carbon Slate', hex: '#374250' },
+              ],
+            }
+          : {
+              mode: 'flat',
+              p1: '#F2E9DB', p2: '#7B8897', p3: '#D4784A', p4: '#212A34',
+              stroke: 'seam', strokeW: 0.45,
+              meta: [
+                { role: 'Plane 1 · Paper Wing', label: 'Warm Paper', hex: '#F2E9DB' },
+                { role: 'Plane 2 · Spine', label: 'Mineral Slate', hex: '#7B8897' },
+                { role: 'Plane 3 · Cross-Fold', label: 'Terracotta Clay', hex: '#D4784A' },
+                { role: 'Plane 4 · Anchor', label: 'Carbon Graphite', hex: '#212A34' },
+              ],
+            };
+      }
+
+      // Default: 'pure' (Directional Facet Lighting + Micro Specular Crease Highlights)
+      return isDark
+        ? {
+            mode: 'gradient',
+            g1: ['#FDF8F0', '#EAE0CE'],
+            g2: ['#9DAAB8', '#6B7888'],
+            g3: ['#EB9A6D', '#C56439'],
+            g4: ['#3C4756', '#262E39'],
+            ridgeLight: 'rgba(255, 255, 255, 0.42)',
+            ridgeWarm: 'rgba(255, 232, 214, 0.36)',
+            stroke: 'seam', strokeW: 0.45,
+            meta: [
+              { role: 'Plane 1 · Paper Wing', label: 'Sunlit Parchment', hex: '#FDF8F0', hex2: '#EAE0CE' },
+              { role: 'Plane 2 · Spine', label: 'Architectural Slate', hex: '#9DAAB8', hex2: '#6B7888' },
+              { role: 'Plane 3 · Cross-Fold', label: 'Luminous Clay', hex: '#EB9A6D', hex2: '#C56439' },
+              { role: 'Plane 4 · Anchor', label: 'Elevated Carbon', hex: '#3C4756', hex2: '#262E39' },
+            ],
+          }
+        : {
+            mode: 'gradient',
+            g1: ['#FAF4EA', '#E7DAC6'],
+            g2: ['#8E9BA9', '#626F7E'],
+            g3: ['#E39162', '#BC5E34'],
+            g4: ['#2E3844', '#1A2129'],
+            ridgeLight: 'rgba(255, 255, 255, 0.65)',
+            ridgeWarm: 'rgba(255, 234, 218, 0.42)',
+            stroke: 'seam', strokeW: 0.45,
+            meta: [
+              { role: 'Plane 1 · Paper Wing', label: 'Warm-Mineral Paper', hex: '#FAF4EA', hex2: '#E7DAC6' },
+              { role: 'Plane 2 · Spine', label: 'Architectural Slate', hex: '#8E9BA9', hex2: '#626F7E' },
+              { role: 'Plane 3 · Cross-Fold', label: 'Terracotta Fold', hex: '#E39162', hex2: '#BC5E34' },
+              { role: 'Plane 4 · Anchor', label: 'Carbon Graphite', hex: '#2E3844', hex2: '#1A2129' },
+            ],
+          };
+    }
+
+    /**
+     * Generates a completely self-contained SVG string for the improved Minimalist Pure Facet mark.
+     * Supports unique gradient IDs (prevents DOM collisions) and optional geometric blueprint overlay.
+     */
+    function buildMarkSVG({
+      uid = 'folio',
+      finish = 'pure',
+      isDark = false,
+      showGrid = false,
+      micro = false,
+      standalone = false,
+    } = {}) {
+      const pal = getPalette(finish, isDark);
+      const id1 = `${uid}-paper`;
+      const id2 = `${uid}-slate`;
+      const id3 = `${uid}-clay`;
+      const id4 = `${uid}-ink`;
+
+      const defs = pal.mode === 'gradient'
+        ? `
+          <defs>
+            <linearGradient id="${id1}" x1="31" y1="12" x2="91" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${pal.g1[0]}" />
+              <stop offset="100%" stop-color="${pal.g1[1]}" />
+            </linearGradient>
+            <linearGradient id="${id2}" x1="41" y1="42" x2="41" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${pal.g2[0]}" />
+              <stop offset="100%" stop-color="${pal.g2[1]}" />
+            </linearGradient>
+            <linearGradient id="${id3}" x1="83" y1="52" x2="34" y2="95" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${pal.g3[0]}" />
+              <stop offset="100%" stop-color="${pal.g3[1]}" />
+            </linearGradient>
+            <linearGradient id="${id4}" x1="41" y1="88" x2="41" y2="108" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${pal.g4[0]}" />
+              <stop offset="100%" stop-color="${pal.g4[1]}" />
+            </linearGradient>
+          </defs>`
+        : '';
+
+      const f1 = pal.mode === 'gradient' ? `url(#${id1})` : pal.p1;
+      const f2 = pal.mode === 'gradient' ? `url(#${id2})` : pal.p2;
+      const f3 = pal.mode === 'gradient' ? `url(#${id3})` : pal.p3;
+      const f4 = pal.mode === 'gradient' ? `url(#${id4})` : pal.p4;
+
+      const strokeAttr = (fillRef) => {
+        if (pal.stroke === 'seam') {
+          return `stroke="${fillRef}" stroke-width="${pal.strokeW}" stroke-linejoin="round"`;
+        }
+        return `stroke="${pal.stroke}" stroke-width="${micro ? pal.strokeW * 1.15 : pal.strokeW}" stroke-linejoin="round" stroke-linecap="round"`;
+      };
+
+      // Subtle paper-crease specular ridges on hero/large Pure Facet renders
+      const specularRidges = (pal.mode === 'gradient' && !micro)
+        ? `
+          <g fill="none" stroke-linecap="round" pointer-events="none">
+            <line x1="31.8" y1="41.6" x2="90.2" y2="12.4" stroke="${pal.ridgeLight}" stroke-width="0.95" />
+            <line x1="31.6" y1="42.3" x2="50.5" y2="51.7" stroke="${pal.ridgeLight}" stroke-width="0.7" />
+            <line x1="51.6" y1="67.7" x2="82.4" y2="52.3" stroke="${pal.ridgeWarm}" stroke-width="0.85" />
+          </g>`
+        : '';
+
+      // Precision isometric construction blueprint overlay
+      const gridColor = isDark ? 'rgba(244, 238, 228, 0.22)' : 'rgba(26, 33, 41, 0.2)';
+      const accentColor = isDark ? '#EA9A6B' : '#C9663A';
+      const labelColor = isDark ? 'rgba(244, 238, 228, 0.65)' : 'rgba(26, 33, 41, 0.58)';
+
+      const blueprintOverlay = showGrid
+        ? `
+          <g fill="none" pointer-events="none">
+            <!-- 5:8 Golden Bounding Frame (60x96) -->
+            <rect x="31" y="12" width="60" height="96" stroke="${gridColor}" stroke-width="0.75" stroke-dasharray="2.5 2.5" />
+            <!-- Primary Spine Fold Axis x = 51 -->
+            <line x1="51" y1="4" x2="51" y2="116" stroke="${accentColor}" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.85" />
+            <!-- Harmonic Horizontal Lock y = 52 (links inner top crease to mid tip) -->
+            <line x1="16" y1="52" x2="104" y2="52" stroke="${accentColor}" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.85" />
+            <!-- Extended 2:1 Isometric Guide Axes -->
+            <line x1="11" y1="52" x2="107" y2="4" stroke="${gridColor}" stroke-width="0.6" />
+            <line x1="11" y1="108" x2="107" y2="60" stroke="${gridColor}" stroke-width="0.6" />
+            <line x1="15" y1="34" x2="75" y2="64" stroke="${gridColor}" stroke-width="0.6" />
+            <line x1="15" y1="90" x2="75" y2="120" stroke="${gridColor}" stroke-width="0.6" />
+            <!-- Structural Anchor Nodes -->
+            <g fill="${isDark ? '#13161A' : '#FFFFFF'}" stroke="${accentColor}" stroke-width="1">
+              <circle cx="31" cy="42" r="2" />
+              <circle cx="91" cy="12" r="2" />
+              <circle cx="91" cy="32" r="2" />
+              <circle cx="51" cy="52" r="2.2" />
+              <circle cx="51" cy="68" r="2" />
+              <circle cx="83" cy="52" r="2.2" />
+              <circle cx="83" cy="72" r="2" />
+              <circle cx="51" cy="88" r="2" />
+              <circle cx="31" cy="98" r="2" />
+              <circle cx="51" cy="108" r="2" />
+            </g>
+            <!-- Micro Drafting Annotations -->
+            <text x="53.5" y="9.5" fill="${accentColor}" font-size="4.6" font-family="JetBrains Mono, monospace">x=51</text>
+            <text x="95" y="49.5" fill="${accentColor}" font-size="4.6" font-family="JetBrains Mono, monospace">y=52</text>
+            <text x="15" y="72" fill="${labelColor}" font-size="4.4" font-family="JetBrains Mono, monospace">2:1</text>
+            <text x="72" y="114.5" fill="${labelColor}" font-size="4.4" font-family="JetBrains Mono, monospace">5:8 (60×96)</text>
+          </g>`
+        : '';
+
+      const sizeAttrs = standalone
+        ? `width="512" height="512" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"`
+        : `class="w-full h-full block" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Folio Minimalist Pure Facet Logo"`;
+
+      return `<svg ${sizeAttrs}>${defs}
+  <g>
+    <polygon points="${GEOM.p4}" fill="${f4}" ${strokeAttr(f4)} />
+    <polygon points="${GEOM.p2}" fill="${f2}" ${strokeAttr(f2)} />
+    <polygon points="${GEOM.p3}" fill="${f3}" ${strokeAttr(f3)} />
+    <polygon points="${GEOM.p1}" fill="${f1}" ${strokeAttr(f1)} />
+  </g>${specularRidges}${blueprintOverlay}
+</svg>`;
+    }
+
+    /**
+     * Generates a clean standalone horizontal lockup SVG (Mark + FOLIO wordmark) for export.
+     */
+    function buildLockupSVG(finish, isDark) {
+      const innerMark = buildMarkSVG({ uid: 'lockup', finish, isDark, standalone: false })
+        .replace(/<svg[^>]*>/, '')
+        .replace(/<\/svg>\s*$/, '');
+      const inkColor = isDark ? '#F4EEE4' : '#1A2129';
+
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="640" height="240" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(8, 0)">
+    ${innerMark}
+  </g>
+  <text x="122" y="75" fill="${inkColor}" font-family="Plus Jakarta Sans, Inter, system-ui, -apple-system, sans-serif" font-size="42" font-weight="700" letter-spacing="10">FOLIO</text>
+</svg>`;
+    }
+
+    /**
+     * Generates an adaptive browser favicon.svg that responds automatically to OS light/dark mode.
+     */
+    function buildAdaptiveFaviconSVG() {
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <style>
+    .p1 { fill: #F2E9DB; }
+    .p2 { fill: #7B8897; }
+    .p3 { fill: #D4784A; }
+    .p4 { fill: #212A34; }
+    @media (prefers-color-scheme: dark) {
+      .p1 { fill: #F8F1E6; }
+      .p2 { fill: #8D9AA9; }
+      .p3 { fill: #E58A5B; }
+      .p4 { fill: #3A4554; }
+    }
+  </style>
+  <polygon class="p4" points="${GEOM.p4}" />
+  <polygon class="p2" points="${GEOM.p2}" />
+  <polygon class="p3" points="${GEOM.p3}" />
+  <polygon class="p1" points="${GEOM.p1}" />
+</svg>`;
+    }
+
+    /* =========================================================================
+       STATE & RENDER ORCHESTRATION
+       ========================================================================= */
+    let toastTimer = null;
+    const toastEl = document.getElementById('toast');
+
+    function getState() {
+      const surface = document.body.dataset.surface || 'white';
+      return {
+        surface,
+        isDark: surface === 'dark',
+        finish: document.body.dataset.finish || 'pure',
+        lockup: document.body.dataset.lockup || 'stacked',
+        showGrid: document.body.dataset.grid === 'true',
+        isSheet: document.body.dataset.sheet === 'true',
+      };
+    }
+
+    function renderAll() {
+      const { finish, isDark, lockup, showGrid, isSheet } = getState();
+
+      // 1. Header mini mark
+      document.getElementById('header-mini-mark').innerHTML = buildMarkSVG({
+        uid: 'hdr', finish, isDark, micro: true,
+      });
+
+      // 2. Hero Lockup Stage
+      const heroContainer = document.getElementById('hero-lockup-container');
+      const heroMark = buildMarkSVG({ uid: 'hero', finish, isDark, showGrid, micro: false });
+
+      if (lockup === 'mark') {
+        heroContainer.innerHTML = `
+          <div class="w-48 h-48 sm:w-60 sm:h-60 flex items-center justify-center">
+            ${heroMark}
+          </div>`;
+      } else if (lockup === 'horizontal') {
+        heroContainer.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-7">
+            <div class="w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center shrink-0">
+              ${heroMark}
+            </div>
+            <div class="flex flex-col items-center sm:items-start">
+              <div class="folio-wordmark-caps text-4xl sm:text-5xl leading-none">FOLIO</div>
+            </div>
+          </div>`;
+      } else {
+        // Default: Stacked lockup
+        heroContainer.innerHTML = `
+          <div class="flex flex-col items-center justify-center gap-4">
+            <div class="w-40 h-40 sm:w-48 sm:h-48 flex items-center justify-center">
+              ${heroMark}
+            </div>
+            <div class="folio-wordmark-caps text-2xl sm:text-3xl leading-none">FOLIO</div>
+          </div>`;
+      }
+
+      // 3. App Icon Squircle Previews (explicit light/dark surface contexts)
+      document.getElementById('preview-icon-light').innerHTML = buildMarkSVG({
+        uid: 'ico-light', finish, isDark: false, micro: false,
+      });
+      document.getElementById('preview-icon-dark').innerHTML = buildMarkSVG({
+        uid: 'ico-dark', finish, isDark: true, micro: false,
+      });
+      document.getElementById('preview-icon-white').innerHTML = buildMarkSVG({
+        uid: 'ico-white', finish, isDark: false, micro: false,
+      });
+
+      // 4. Micro-Scale Strip (16px to 64px)
+      [16, 20, 24, 32, 48, 64].forEach((sz) => {
+        document.getElementById(`scale-${sz}`).innerHTML = buildMarkSVG({
+          uid: `sc-${sz}`, finish, isDark, micro: sz <= 24,
+        });
+      });
+
+      // 5. In-App Context Previews
+      document.getElementById('ctx-tab-icon').innerHTML = buildMarkSVG({
+        uid: 'ctx-tab', finish, isDark, micro: true,
+      });
+      document.getElementById('ctx-sidebar-icon').innerHTML = buildMarkSVG({
+        uid: 'ctx-side', finish, isDark, micro: true,
+      });
+
+      // 6. 4-Plane Facet Swatch Cards
+      const pal = getPalette(finish, isDark);
+      const swatchEl = document.getElementById('facet-swatches');
+      swatchEl.innerHTML = pal.meta.map((item) => {
+        const bgStyle = item.hex2
+          ? `background: linear-gradient(135deg, ${item.hex} 0%, ${item.hex2} 100%);`
+          : `background-color: ${item.hex};`;
+        const copyVal = item.hex2 ? `${item.hex} → ${item.hex2}` : item.hex;
+        return `
+          <button type="button" data-copy-hex="${item.hex}"
+                  class="flex items-center gap-3 p-2.5 rounded-xl border text-left transition-opacity hover:opacity-85"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-subtle);"
+                  title="Click to copy ${item.hex}">
+            <span class="w-9 h-9 rounded-lg border shrink-0 shadow-inner"
+                  style="${bgStyle} border-color: var(--border-strong);"></span>
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold truncate" style="color: var(--text-primary);">${item.role}</div>
+              <div class="text-[10px] font-mono truncate mt-0.5" style="color: var(--text-secondary);">${copyVal}</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      swatchEl.querySelectorAll('[data-copy-hex]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hex = btn.getAttribute('data-copy-hex');
+          copyText(hex, `Copied ${hex}`);
+        });
+      });
+
+      // 7. Update Active Button Pill States
+      document.querySelectorAll('.ctrl-surface').forEach((btn) => {
+        const active = btn.dataset.setSurface === document.body.dataset.surface;
+        btn.style.backgroundColor = active ? 'var(--pill-active-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--pill-active-fg)' : 'var(--text-secondary)';
+      });
+
+      document.querySelectorAll('.ctrl-finish').forEach((btn) => {
+        const active = btn.dataset.setFinish === finish;
+        btn.style.backgroundColor = active ? 'var(--pill-active-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--pill-active-fg)' : 'var(--text-secondary)';
+      });
+
+      document.querySelectorAll('.ctrl-lockup').forEach((btn) => {
+        const active = btn.dataset.setLockup === lockup;
+        btn.style.backgroundColor = active ? 'var(--pill-active-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--pill-active-fg)' : 'var(--text-secondary)';
+      });
+
+      const gridBtn = document.getElementById('btn-toggle-grid');
+      gridBtn.style.backgroundColor = showGrid ? 'var(--pill-active-bg)' : 'var(--bg-subtle)';
+      gridBtn.style.color = showGrid ? 'var(--pill-active-fg)' : 'var(--text-secondary)';
+
+      const sheetBtn = document.getElementById('btn-toggle-sheet');
+      sheetBtn.style.backgroundColor = isSheet ? 'var(--pill-active-bg)' : 'var(--bg-card)';
+      sheetBtn.style.color = isSheet ? 'var(--pill-active-fg)' : 'var(--text-primary)';
+      sheetBtn.textContent = isSheet ? 'Show Details' : 'Clean Sheet';
+    }
+
+    /* =========================================================================
+       TOAST, IFRAME-SAFE CLIPBOARD & FILE EXPORTS (SVG + 512px PNG)
+       ========================================================================= */
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0', 'translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+        toastEl.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(ok ? successMsg : 'Copy blocked — use Download button instead');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('Could not copy to clipboard');
+      }
+    }
+
+    function downloadBlob(blob, filename, msg) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(msg);
+      } catch (err) {
+        console.error('Download failed:', err);
+        showToast('Download failed in this browser');
+      }
+    }
+
+    function exportPNG(size = 512) {
+      const { finish, isDark } = getState();
+      try {
+        const svgMarkup = `<?xml version="1.0" encoding="UTF-8"?>\n${buildMarkSVG({
+          uid: 'png-exp', finish, isDark, standalone: true,
+        })}`;
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob((pngBlob) => {
+            if (!pngBlob) {
+              showToast('PNG export failed');
+              return;
+            }
+            downloadBlob(pngBlob, `folio-mark-${finish}-${size}px.png`, `Exported ${size}px transparent PNG`);
+          }, 'image/png');
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('Could not render PNG in this browser');
+        };
+
+        img.src = url;
+      } catch (err) {
+        console.error('PNG export error:', err);
+        showToast('PNG export failed');
+      }
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS
+       ========================================================================= */
+    document.querySelectorAll('.ctrl-surface').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.dataset.surface = btn.dataset.setSurface;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.ctrl-finish').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.dataset.finish = btn.dataset.setFinish;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.ctrl-lockup').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.dataset.lockup = btn.dataset.setLockup;
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-toggle-grid').addEventListener('click', () => {
+      document.body.dataset.grid = String(document.body.dataset.grid !== 'true');
+      renderAll();
+    });
+
+    document.getElementById('btn-toggle-sheet').addEventListener('click', () => {
+      document.body.dataset.sheet = String(document.body.dataset.sheet !== 'true');
+      renderAll();
+    });
+
+    document.getElementById('btn-copy-svg').addEventListener('click', () => {
+      const { finish, isDark } = getState();
+      const markup = `<?xml version="1.0" encoding="UTF-8"?>\n${buildMarkSVG({
+        uid: 'folio', finish, isDark, standalone: true,
+      })}`;
+      copyText(markup, 'Copied standalone Folio Mark SVG');
+    });
+
+    document.getElementById('btn-dl-mark').addEventListener('click', () => {
+      const { finish, isDark } = getState();
+      const markup = `<?xml version="1.0" encoding="UTF-8"?>\n${buildMarkSVG({
+        uid: 'folio', finish, isDark, standalone: true,
+      })}`;
+      const blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, `folio-mark-${finish}.svg`, `Downloaded folio-mark-${finish}.svg`);
+    });
+
+    document.getElementById('btn-dl-lockup').addEventListener('click', () => {
+      const { finish, isDark } = getState();
+      const markup = buildLockupSVG(finish, isDark);
+      const blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, `folio-lockup-${finish}.svg`, `Downloaded folio-lockup-${finish}.svg`);
+    });
+
+    document.getElementById('btn-dl-favicon').addEventListener('click', () => {
+      const markup = buildAdaptiveFaviconSVG();
+      const blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, 'favicon.svg', 'Downloaded adaptive light/dark favicon.svg');
+    });
+
+    document.getElementById('btn-dl-png').addEventListener('click', () => exportPNG(512));
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>

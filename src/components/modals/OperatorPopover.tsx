@@ -47,7 +47,7 @@ export function OperatorPopover({
         .join(' ')}
     >
       <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-        Active Operator
+        Active Staff
       </div>
 
       <div className="flex flex-col gap-0.5 max-h-[180px] overflow-y-auto">
@@ -94,7 +94,7 @@ export function OperatorPopover({
         })}
         {settings.operator_list.length === 0 && (
           <div className="px-2 py-1.5 text-[12px] text-[var(--ink-tertiary)]">
-            No operators saved yet.
+            No staff names saved yet.
           </div>
         )}
       </div>
@@ -131,7 +131,7 @@ export function OperatorPopover({
           }}
           className="mt-1 w-full px-2 py-1 rounded-[5px] text-left text-[11.5px] text-[var(--ink-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-secondary)]"
         >
-          Manage operators...
+          Manage staff...
         </button>
       )}
     </div>

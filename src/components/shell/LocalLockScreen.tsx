@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useFolio } from '../../state/folio-store';
+import { FolioLogo } from '../shared/FolioLogo';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
-export function LocalLockScreen() {
-  const { unlockApp } = useFolio();
+export interface LocalLockScreenProps {
+  open?: boolean;
+}
+
+export function LocalLockScreen({ open = true }: LocalLockScreenProps) {
+  const { unlockApp, settings } = useFolio();
+  const { mounted, exiting } = useAnimatedPresence(open, 160);
   const [passphrase, setPassphrase] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -25,24 +32,30 @@ export function LocalLockScreen() {
     }
   };
 
+  if (!mounted) return null;
+
   return (
     <div
       data-overlay="lock-screen"
-      className="animate-backdrop-in fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4"
+      data-exiting={exiting ? 'true' : 'false'}
+      className={[
+        'fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="lock-screen-title"
-        className="animate-modal-in w-[380px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden"
+        className={[
+          'w-[380px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden',
+          exiting ? 'animate-modal-out' : 'animate-modal-in',
+        ].join(' ')}
       >
         <div className="p-5 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center text-[var(--ink-primary)] shrink-0">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M5.2 7V5.2A2.8 2.8 0 0 1 10.8 5.2V7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+            <span className="w-10 h-10 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
+              <FolioLogo size={26} theme={settings.theme} />
             </span>
             <div>
               <h2

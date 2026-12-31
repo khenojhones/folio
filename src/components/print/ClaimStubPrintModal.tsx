@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatDisplayTimestamp } from '../../core/datetime';
 import { renderQrSvg } from '../../core/qr-svg';
 import { useFolio } from '../../state/folio-store';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 type PaperMode = '58mm' | '80mm' | 'letter';
 
@@ -22,6 +23,11 @@ export function ClaimStubPrintModal() {
 
   const isOpen = activeModal?.type === 'claim_stub_print';
   const itemId = isOpen ? activeModal.itemId : null;
+  const { mounted, exiting } = useAnimatedPresence(isOpen, 150);
+  const lastItemRef = useRef<(typeof items)[number] | null>(null);
+
+  const liveItem = itemId ? items.find((i) => i.id === itemId) ?? null : null;
+  if (liveItem) lastItemRef.current = liveItem;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -35,12 +41,8 @@ export function ClaimStubPrintModal() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, setActiveModal]);
 
-  if (!isOpen || !itemId) {
-    return null;
-  }
-
-  const item = items.find((i) => i.id === itemId);
-  if (!item) {
+  const item = liveItem ?? lastItemRef.current;
+  if (!mounted || !item) {
     return null;
   }
 
@@ -55,9 +57,13 @@ export function ClaimStubPrintModal() {
   return (
     <div
       data-overlay="middle-modal"
-      className="fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4"
+      data-exiting={exiting ? 'true' : 'false'}
+      className={[
+        'fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && !exiting) {
           setActiveModal(null);
         }
       }}
@@ -66,7 +72,10 @@ export function ClaimStubPrintModal() {
         role="dialog"
         aria-modal="true"
         aria-label="Print Claim Stub"
-        className="w-[480px] max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
+        className={[
+          'w-[480px] max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden',
+          exiting ? 'animate-modal-out' : 'animate-modal-in',
+        ].join(' ')}
       >
         {/* Header */}
         <div className="no-print min-h-[48px] px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">

@@ -1,4 +1,4 @@
-# DESIGN.md — Folio v1.1 Design System
+# DESIGN.md — Folio v1.2 Design System
 
 > **Usage for AI Coding Agents:** Treat this document as the strict visual, layout, interaction, overlay, print, and motion contract for all UI implementation. Every view, component, modal, and transition MUST adhere to the tokens, ink accents, density rules, z-index scale, trait-visibility matrix, and animation choreography defined below.
 >

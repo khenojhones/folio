@@ -1,6 +1,8 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 export interface ModalShellProps {
+  open?: boolean;
   title: string;
   subtitle?: string;
   onClose: () => void;
@@ -10,6 +12,7 @@ export interface ModalShellProps {
 }
 
 export function ModalShell({
+  open = true,
   title,
   subtitle,
   onClose,
@@ -18,8 +21,10 @@ export function ModalShell({
   children,
 }: ModalShellProps) {
   const titleId = useId();
+  const { mounted, exiting } = useAnimatedPresence(open, 150);
 
   useEffect(() => {
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -29,16 +34,22 @@ export function ModalShell({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
 
   const resolvedWidth = typeof width === 'number' ? `${width}px` : width;
 
   return (
     <div
       data-overlay="middle-modal"
-      className="no-print animate-backdrop-in fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4"
+      data-exiting={exiting ? 'true' : 'false'}
+      className={[
+        'no-print fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && !exiting) {
           onClose();
         }
       }}
@@ -48,7 +59,10 @@ export function ModalShell({
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ width: resolvedWidth }}
-        className="animate-modal-in max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
+        className={[
+          'max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden',
+          exiting ? 'animate-modal-out' : 'animate-modal-in',
+        ].join(' ')}
       >
         {/* Header */}
         <div className="min-h-[48px] shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-start justify-between gap-3">

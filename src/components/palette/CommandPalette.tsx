@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getTrackerItemLabels } from '../../core/presets';
 import type { FtsSearchHit } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 interface PaletteEntry {
@@ -28,6 +29,7 @@ export function CommandPalette() {
   } = useFolio();
 
   const isOpen = activeModal?.type === 'command_palette';
+  const { mounted, exiting } = useAnimatedPresence(isOpen, 140);
   const [query, setQuery] = useState('');
   const [ftsHits, setFtsHits] = useState<FtsSearchHit[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -210,7 +212,7 @@ export function CommandPalette() {
     setActiveIndex(0);
   }, [entries.length]);
 
-  if (!isOpen) {
+  if (!mounted) {
     return null;
   }
 
@@ -246,9 +248,13 @@ export function CommandPalette() {
   return (
     <div
       data-overlay="top-modal"
-      className="no-print animate-backdrop-in fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex justify-center items-start pt-[12vh] px-4"
+      data-exiting={exiting ? 'true' : 'false'}
+      className={[
+        'no-print fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex justify-center items-start pt-[12vh] px-4',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && !exiting) {
           setActiveModal(null);
         }
       }}
@@ -257,7 +263,10 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="animate-palette-in w-[530px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden flex flex-col"
+        className={[
+          'w-[530px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden flex flex-col',
+          exiting ? 'animate-palette-out' : 'animate-palette-in',
+        ].join(' ')}
       >
         {/* Search Input */}
         <div className="h-[46px] px-3.5 border-b border-[var(--border-subtle)] flex items-center gap-2.5">

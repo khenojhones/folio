@@ -10,6 +10,7 @@ import { CommandPalette } from './components/palette/CommandPalette';
 import { BatchLabelsPrintModal } from './components/print/BatchLabelsPrintModal';
 import { ClaimStubPrintModal } from './components/print/ClaimStubPrintModal';
 import { FirstRunSetupModal } from './components/shell/FirstRunSetupModal';
+import { LaunchSplash } from './components/shell/LaunchSplash';
 import { LocalLockScreen } from './components/shell/LocalLockScreen';
 import { Sidebar } from './components/shell/Sidebar';
 import { StampTicketHud } from './components/shell/StampTicketHud';
@@ -298,9 +299,10 @@ export function App() {
       <StampTicketHud />
       <UndoToast />
 
-      {/* First-Run Onboarding & Casual Screen Lock (below 36px WindowTitlebar) */}
-      {!setupCompleted && <FirstRunSetupModal />}
-      {locked && <LocalLockScreen />}
+      {/* First-Run Onboarding, Casual Screen Lock & Launch Splash (below 36px WindowTitlebar) */}
+      <FirstRunSetupModal open={ready && !setupCompleted} />
+      <LocalLockScreen open={ready && locked} />
+      <LaunchSplash ready={ready} theme={settings.theme} />
     </div>
   );
 }

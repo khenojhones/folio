@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   computeSearchableValuesText,
   formatDisplayTimestamp,
@@ -9,6 +9,7 @@ import { evaluateItemSla, type SlaState } from '../../core/sla-engine';
 import type { CustomFieldDef, Item, Subtask } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
 import { StatusIcon } from '../shared/StatusIcon';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 function generateId(): string {
   const c = globalThis.crypto;
@@ -184,14 +185,14 @@ export function ItemInspector() {
     setActiveModal,
   } = useFolio();
 
-  const item = useMemo(
+  const liveItem = useMemo(
     () => (selectedItemId ? items.find((i) => i.id === selectedItemId) ?? null : null),
     [items, selectedItemId]
   );
 
-  const tracker = useMemo(
-    () => (item ? trackers.find((t) => t.id === item.tracker_id) ?? null : null),
-    [item, trackers]
+  const liveTracker = useMemo(
+    () => (liveItem ? trackers.find((t) => t.id === liveItem.tracker_id) ?? null : null),
+    [liveItem, trackers]
   );
 
   const [titleDraft, setTitleDraft] = useState('');
@@ -199,26 +200,26 @@ export function ItemInspector() {
   const [newSubtaskText, setNewSubtaskText] = useState('');
 
   useEffect(() => {
-    if (!item) return;
-    setTitleDraft(item.title);
-  }, [item?.id, item?.title]);
+    if (!liveItem) return;
+    setTitleDraft(liveItem.title);
+  }, [liveItem?.id, liveItem?.title]);
 
   useEffect(() => {
-    if (!item) return;
-    setNoteDraft(item.last_context_note);
-  }, [item?.id, item?.last_context_note]);
+    if (!liveItem) return;
+    setNoteDraft(liveItem.last_context_note);
+  }, [liveItem?.id, liveItem?.last_context_note]);
 
   useEffect(() => {
     setNewSubtaskText('');
-  }, [item?.id]);
+  }, [liveItem?.id]);
 
   useEffect(() => {
-    if (!item || !tracker) return;
-    void loadEvents(item.id);
-    if (tracker.traits.hierarchy) {
-      void loadSubtasks(item.id);
+    if (!liveItem || !liveTracker) return;
+    void loadEvents(liveItem.id);
+    if (liveTracker.traits.hierarchy) {
+      void loadSubtasks(liveItem.id);
     }
-  }, [item?.id, tracker?.id, tracker?.traits.hierarchy, loadEvents, loadSubtasks]);
+  }, [liveItem?.id, liveTracker?.id, liveTracker?.traits.hierarchy, loadEvents, loadSubtasks]);
 
   useEffect(() => {
     if (!selectedItemId || activeModal !== null) return;
@@ -232,7 +233,17 @@ export function ItemInspector() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedItemId, activeModal, setSelectedItemId]);
 
-  if (!item || !tracker) {
+  const isOpen = Boolean(liveItem && liveTracker);
+  const { mounted, exiting } = useAnimatedPresence(isOpen, 180);
+  const lastRef = useRef<{ item: Item; tracker: NonNullable<typeof liveTracker> } | null>(null);
+  if (liveItem && liveTracker) {
+    lastRef.current = { item: liveItem, tracker: liveTracker };
+  }
+
+  const item = liveItem && liveTracker ? liveItem : lastRef.current?.item ?? null;
+  const tracker = liveItem && liveTracker ? liveTracker : lastRef.current?.tracker ?? null;
+
+  if (!mounted || !item || !tracker) {
     return null;
   }
 
@@ -319,18 +330,28 @@ export function ItemInspector() {
     <>
       {/* Light scrim */}
       <div
-        className="no-print animate-backdrop-in fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-inspector)] bg-[rgba(24,23,21,0.16)]"
-        onClick={() => setSelectedItemId(null)}
+        data-exiting={exiting ? 'true' : 'false'}
+        className={[
+          'no-print fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-inspector)] bg-[rgba(24,23,21,0.16)]',
+          exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+        ].join(' ')}
+        onClick={() => {
+          if (!exiting) setSelectedItemId(null);
+        }}
         aria-hidden="true"
       />
 
       {/* Right Slide-Over Inspector */}
       <aside
         data-overlay="inspector"
+        data-exiting={exiting ? 'true' : 'false'}
         data-ink={tracker.ink}
         role="complementary"
         aria-label="Item inspector"
-        className="no-print animate-drawer-in fixed top-[42px] right-[6px] bottom-[6px] z-[var(--z-inspector)] w-[432px] max-w-[calc(100vw-12px)] rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
+        className={[
+          'no-print fixed top-[42px] right-[6px] bottom-[6px] z-[var(--z-inspector)] w-[432px] max-w-[calc(100vw-12px)] rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden',
+          exiting ? 'animate-drawer-out pointer-events-none' : 'animate-drawer-in',
+        ].join(' ')}
       >
         {/* Header */}
         <div className="min-h-[46px] px-4 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">

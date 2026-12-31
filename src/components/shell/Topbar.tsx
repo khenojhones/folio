@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getTrackerItemLabels } from '../../core/presets';
 import { useFolio, type WorkspacePage } from '../../state/folio-store';
 import { SettingsIcon } from '../shared/SettingsIcon';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 function PageIcon({ page }: { page: WorkspacePage }) {
   switch (page) {
@@ -68,6 +69,7 @@ export function Topbar() {
   } = useFolio();
 
   const [operatorMenuOpen, setOperatorMenuOpen] = useState(false);
+  const { mounted: staffMounted, exiting: staffExiting } = useAnimatedPresence(operatorMenuOpen, 120);
   const [newOperatorName, setNewOperatorName] = useState('');
   const operatorPopoverRef = useRef<HTMLDivElement | null>(null);
 
@@ -142,24 +144,30 @@ export function Topbar() {
             <button
               type="button"
               onClick={() => setOperatorMenuOpen((v) => !v)}
-              className="h-[28px] px-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
+              className="h-[28px] px-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors duration-[110ms] active:scale-[0.97]"
             >
-              <span className="max-[820px]:hidden text-[var(--ink-tertiary)]">Operator:</span>
-              <span className="text-[var(--ink-primary)] max-w-[104px] truncate">
-                {settings.active_operator || 'Unset'}
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.6" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M2.8 13.5C3.5 10.9 5.5 9.6 8 9.6C10.5 9.6 12.5 10.9 13.2 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              <span className="text-[var(--ink-primary)] max-w-[110px] truncate">
+                {settings.active_operator || 'Select staff'}
               </span>
               <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
 
-            {operatorMenuOpen && (
+            {staffMounted && (
               <div
                 data-overlay="popover"
-                className="animate-popover-in absolute right-0 top-[calc(100%+6px)] z-[var(--z-popover)] min-w-[216px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1.5"
+                className={[
+                  'absolute right-0 top-[calc(100%+6px)] z-[var(--z-popover)] min-w-[216px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1.5',
+                  staffExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
+                ].join(' ')}
               >
                 <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-                  Active Operator
+                  Active Staff
                 </div>
                 <div className="flex flex-col gap-0.5 max-h-[180px] overflow-y-auto">
                   {settings.operator_list.map((op) => (
@@ -187,7 +195,7 @@ export function Topbar() {
                   ))}
                   {settings.operator_list.length === 0 && (
                     <div className="px-2 py-1.5 text-[12px] text-[var(--ink-tertiary)]">
-                      No operators saved yet.
+                      No staff names saved yet.
                     </div>
                   )}
                 </div>
@@ -221,7 +229,7 @@ export function Topbar() {
                   }}
                   className="mt-1 w-full px-2 py-1 rounded-[5px] text-left text-[11.5px] text-[var(--ink-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-secondary)]"
                 >
-                  Manage operators...
+                  Manage staff...
                 </button>
               </div>
             )}

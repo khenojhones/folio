@@ -1,5 +1,5 @@
 import { save } from '@tauri-apps/plugin-dialog';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { exportBlueprint } from '../../core/blueprint-codec';
 import { nowIsoInTz } from '../../core/datetime';
 import { INKS } from '../../core/presets';
@@ -16,6 +16,7 @@ import type {
   TraitKey,
 } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { StatusIcon } from '../shared/StatusIcon';
 import { ModalShell } from './ModalShell';
 
 const TRAIT_META: Array<{ key: TraitKey; label: string; desc: string }> = [
@@ -62,10 +63,14 @@ export function TrackerSettingsModal() {
   } = useFolio();
 
   const trackerId = activeModal?.type === 'tracker_settings' ? activeModal.trackerId : null;
-  const tracker = useMemo(
+  const isOpen = Boolean(trackerId);
+  const liveTracker = useMemo(
     () => (trackerId ? trackers.find((t) => t.id === trackerId) ?? null : null),
     [trackerId, trackers]
   );
+  const lastTrackerRef = useRef<Tracker | null>(null);
+  if (liveTracker) lastTrackerRef.current = liveTracker;
+  const tracker = liveTracker ?? lastTrackerRef.current;
 
   const [name, setName] = useState('');
   const [ink, setInk] = useState<InkName>('prussian');
@@ -331,10 +336,11 @@ export function TrackerSettingsModal() {
 
   return (
     <ModalShell
-      title="Tracker Settings"
-      subtitle={`Configure ${tracker.name} traits, vocabulary, statuses, and template export.`}
+      open={isOpen}
+      title="Workspace Settings"
+      subtitle={`Customize ${tracker.name} identity, tools, workflow stages, and fields.`}
       onClose={handleClose}
-      width={520}
+      width={600}
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)] tabular-nums">
@@ -423,6 +429,32 @@ export function TrackerSettingsModal() {
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1">
+            <span className="text-[11.5px] text-[var(--ink-secondary)]">Item Singular</span>
+            <input
+              type="text"
+              placeholder="e.g., Record, Task, Entry"
+              value={vocabulary.itemSingular ?? ''}
+              onChange={(e) =>
+                setVocabulary((prev) => ({ ...prev, itemSingular: e.target.value }))
+              }
+              className="h-[30px] px-2.5 rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11.5px] text-[var(--ink-secondary)]">Item Plural</span>
+            <input
+              type="text"
+              placeholder="e.g., Records, Tasks, Entries"
+              value={vocabulary.itemPlural ?? ''}
+              onChange={(e) =>
+                setVocabulary((prev) => ({ ...prev, itemPlural: e.target.value }))
+              }
+              className="h-[30px] px-2.5 rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
             <span className="text-[11.5px] text-[var(--ink-secondary)]">Status Label</span>
             <input
               type="text"
@@ -460,29 +492,52 @@ export function TrackerSettingsModal() {
 
       {/* Active Traits */}
       <section className="flex flex-col gap-2 pt-2 border-t border-[var(--border-subtle)]">
-        <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-          Active Traits
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
+            Active Tools
+          </h3>
+          <span className="text-[11px] text-[var(--ink-tertiary)] truncate">
+            Pages: Briefing, All {vocabulary.itemPlural?.trim() || 'Items'}
+            {traits.pipeline ? ', Board' : ''}
+            {traits.sla ? ', Deadlines' : ''}
+            {traits.physical ? ', Codes & Print' : ''}
+            , Completed
+          </span>
+        </div>
         <div className="flex flex-col gap-1.5">
-          {TRAIT_META.map((meta) => (
-            <label
-              key={meta.key}
-              className="flex items-start gap-2.5 px-2.5 py-2 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] cursor-pointer hover:border-[var(--border-default)]"
-            >
-              <input
-                type="checkbox"
-                checked={traits[meta.key]}
-                onChange={() => handleToggleTrait(meta.key)}
-                className="mt-0.5 w-4 h-4 rounded-[4px] accent-[var(--accent)]"
-              />
-              <span className="flex flex-col min-w-0">
-                <span className="text-[12.5px] font-medium text-[var(--ink-primary)]">
-                  {meta.label}
+          {TRAIT_META.map((meta) => {
+            const on = traits[meta.key];
+            return (
+              <label
+                key={meta.key}
+                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] cursor-pointer hover:border-[var(--border-default)] transition-colors duration-[110ms]"
+              >
+                <span className="flex flex-col min-w-0">
+                  <span className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                    {meta.label}
+                  </span>
+                  <span className="text-[11px] text-[var(--ink-tertiary)]">{meta.desc}</span>
                 </span>
-                <span className="text-[11px] text-[var(--ink-tertiary)]">{meta.desc}</span>
-              </span>
-            </label>
-          ))}
+                <span className="relative inline-flex items-center shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => handleToggleTrait(meta.key)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      'w-8 h-[18px] rounded-full p-[2px] transition-colors duration-[140ms] flex items-center',
+                      on ? 'bg-[var(--accent)] justify-end' : 'bg-[var(--border-strong)] justify-start',
+                    ].join(' ')}
+                  >
+                    <span className="w-3.5 h-3.5 rounded-full bg-white shadow-[var(--shadow-xs)]" />
+                  </span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </section>
 
@@ -513,6 +568,7 @@ export function TrackerSettingsModal() {
                 className="p-2 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col gap-2"
               >
                 <div className="flex items-center gap-1.5">
+                  <StatusIcon category={st.category} color={st.color} size={13} />
                   <input
                     type="color"
                     aria-label={`Color for ${st.label}`}

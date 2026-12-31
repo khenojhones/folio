@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useFolio } from '../../state/folio-store';
+import { FolioLogo } from '../shared/FolioLogo';
 
 function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 export function WindowTitlebar() {
-  const { activeTracker, setupCompleted, locked } = useFolio();
+  const { activeTracker, setupCompleted, locked, settings } = useFolio();
   const [isMaximized, setIsMaximized] = useState(false);
   const inTauri = isTauriRuntime();
 
@@ -85,17 +86,7 @@ export function WindowTitlebar() {
         }}
         className="flex items-center gap-2 pl-3 pr-2 h-full min-w-0 shrink-0"
       >
-        <span className="w-[18px] h-[18px] rounded-[4px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] flex items-center justify-center shrink-0 pointer-events-none">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M3 2.5C3 2.22386 3.22386 2 3.5 2H9.5L13 5.5V13.5C13 13.7761 12.7761 14 12.5 14H3.5C3.22386 14 3 13.7761 3 13.5V2.5Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <path d="M9.5 2V5.5H13" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M5.5 8.5H10.5M5.5 11H8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-        </span>
+        <FolioLogo size={18} theme={settings.theme} className="pointer-events-none" />
         <span className="text-[12.5px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] pointer-events-none">
           Folio
         </span>

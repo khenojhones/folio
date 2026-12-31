@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { BLUEPRINT_PRESETS, DEFAULT_CALENDAR_CONFIG, type PresetKey } from '../../core/presets';
 import type { CalendarConfig, ThemeMode, TraitFlags, TraitKey } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
+import { FolioLogo } from '../shared/FolioLogo';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 type PurposeChoice = PresetKey | 'custom';
@@ -54,7 +56,11 @@ const CUSTOM_DEFAULT_TRAITS: TraitFlags = {
   metrics: false,
 };
 
-export function FirstRunSetupModal() {
+export interface FirstRunSetupModalProps {
+  open?: boolean;
+}
+
+export function FirstRunSetupModal({ open: isOpen = true }: FirstRunSetupModalProps) {
   const {
     client,
     vaultInfo,
@@ -63,6 +69,7 @@ export function FirstRunSetupModal() {
     refreshFromDisk,
     updateSettings,
   } = useFolio();
+  const { mounted, exiting } = useAnimatedPresence(isOpen, 180);
 
   const [purpose, setPurpose] = useState<PurposeChoice>('office_sla');
   const [workspaceName, setWorkspaceName] = useState('Office WIP & 3-7-20 SLA');
@@ -219,11 +226,17 @@ export function FirstRunSetupModal() {
     }
   };
 
+  if (!mounted) return null;
+
   return (
     <div
       data-overlay="onboarding-wizard"
+      data-exiting={exiting ? 'true' : 'false'}
       onKeyDown={handleKeyDown}
-      className="fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--bg-canvas)] flex flex-col overflow-hidden"
+      className={[
+        'fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--bg-canvas)] flex flex-col overflow-hidden',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
     >
       {/* Slim Top Progress Track */}
       <div className="h-[2px] w-full bg-[var(--border-default)] shrink-0">
@@ -242,8 +255,11 @@ export function FirstRunSetupModal() {
           className="w-full max-w-[540px] flex flex-col gap-6"
         >
           <div key={currentStep} className="animate-view-in flex flex-col gap-5">
-          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
-            Step {safeStepIndex + 1} of {steps.length}
+          <div className="flex items-center gap-2.5">
+            {currentStep === 'purpose' && <FolioLogo size={24} theme={theme} />}
+            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
+              Step {safeStepIndex + 1} of {steps.length}
+            </span>
           </div>
 
           {currentStep === 'purpose' && (

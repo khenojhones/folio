@@ -5,6 +5,7 @@ import type { AppSettings, Item, ItemEvent, StorageClient, Tracker, VaultInfo } 
 import { FolioProvider, useFolio } from '../../state/folio-store';
 import { NewItemModal } from '../modals/NewItemModal';
 import { SettingsModal } from '../modals/SettingsModal';
+import { FolioLogo } from '../shared/FolioLogo';
 import { FirstRunSetupModal } from './FirstRunSetupModal';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -298,10 +299,15 @@ describe('v1.1.0 UX flows', () => {
       });
       expect(screen.getByRole('status')).toBeTruthy();
 
-      // Mouse leave resumes and auto-hides after 5s without clearing undoStack
+      // Mouse leave resumes and auto-hides after 5s (+160ms exit animation) without clearing undoStack
       fireEvent.mouseLeave(screen.getByRole('status'));
       await act(async () => {
-        vi.advanceTimersByTime(5100);
+        vi.advanceTimersByTime(5050);
+      });
+      // Still mounted briefly in exiting animation state
+      expect(screen.getByRole('status').getAttribute('data-exiting')).toBe('true');
+      await act(async () => {
+        vi.advanceTimersByTime(220);
       });
       expect(screen.queryByRole('status')).toBeNull();
       expect(screen.getByTestId('undo-len').textContent).toBe('1');
@@ -339,5 +345,28 @@ describe('v1.1.0 UX flows', () => {
     await waitFor(() => {
       expect(mock.client.setSetting).toHaveBeenCalledWith('font_size', 'lg');
     });
+  });
+
+  it('FolioLogo renders the 4-plane Pure Facet monogram and Topbar uses Staff copy (not Operator)', async () => {
+    const { container } = render(<FolioLogo size={24} theme="light" />);
+    expect(container.querySelectorAll('polygon')).toHaveLength(4);
+
+    cleanup();
+    const office = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2026-12-28T09:00:00+08:00');
+    const mock = createMockClient({
+      trackers: [office],
+      settings: { show_operator_switcher: true, active_operator: 'Maria S.', operator_list: ['Maria S.'] },
+    });
+
+    render(
+      <FolioProvider client={mock.client}>
+        <Topbar />
+      </FolioProvider>
+    );
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Maria S\./i })).toBeTruthy());
+    expect(screen.queryByText(/Operator:/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Maria S\./i }));
+    expect(screen.getByText('Active Staff')).toBeTruthy();
   });
 });

@@ -266,6 +266,44 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 .animate-stamp-settle { animation: folio-stamp-settle 260ms var(--ease-spring) both; }
 .animate-view-in { animation: folio-view-in 170ms var(--ease-out-expo) both; }
 
+/* GPU-Composited Exit Animations */
+@keyframes folio-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes folio-modal-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+@keyframes folio-palette-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-6px) scale(0.985); }
+}
+
+@keyframes folio-drawer-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(22px); }
+}
+
+@keyframes folio-popover-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.97); }
+}
+
+@keyframes folio-toast-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+.animate-backdrop-out { animation: folio-fade-out 140ms ease-in forwards; }
+.animate-modal-out { animation: folio-modal-out 150ms var(--ease-snappy) forwards; }
+.animate-palette-out { animation: folio-palette-out 140ms var(--ease-snappy) forwards; }
+.animate-drawer-out { animation: folio-drawer-out 180ms var(--ease-snappy) forwards; }
+.animate-popover-out { animation: folio-popover-out 120ms var(--ease-snappy) forwards; transform-origin: top center; }
+.animate-toast-out { animation: folio-toast-out 160ms var(--ease-snappy) forwards; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

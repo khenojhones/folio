@@ -41,8 +41,6 @@ export function NewTrackerModal() {
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const selectedPreset =
     BLUEPRINT_PRESETS.find((p) => p.key === presetKey) ?? BLUEPRINT_PRESETS[0];
 
@@ -109,6 +107,7 @@ export function NewTrackerModal() {
 
   return (
     <ModalShell
+      open={isOpen}
       title="New Tracker"
       subtitle="Start from a workflow blueprint or import a shared template."
       onClose={handleClose}

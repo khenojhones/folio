@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TrackerStatus } from '../../core/types';
 import { StatusIcon } from './StatusIcon';
+import { useAnimatedPresence } from './useAnimatedPresence';
 
 export interface StatusPillProps {
   status: TrackerStatus;
@@ -18,6 +19,7 @@ export function StatusPill({
   align = 'left',
 }: StatusPillProps) {
   const [open, setOpen] = useState(false);
+  const { mounted: menuMounted, exiting: menuExiting } = useAnimatedPresence(open, 120);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const interactive = Boolean(statuses && statuses.length > 0 && onSelect);
 
@@ -109,13 +111,14 @@ export function StatusPill({
         </svg>
       </button>
 
-      {open && (
+      {menuMounted && (
         <div
           role="listbox"
           data-overlay="popover"
           aria-label="Select status"
           className={[
-            'animate-popover-in absolute top-[calc(100%+5px)] z-[var(--z-popover)] min-w-[206px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+            'absolute top-[calc(100%+5px)] z-[var(--z-popover)] min-w-[206px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+            menuExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
             align === 'right' ? 'right-0' : 'left-0',
           ].join(' ')}
         >

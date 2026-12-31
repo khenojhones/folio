@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { useFolio } from '../../state/folio-store';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 export function BulkActionBar() {
   const {
@@ -12,9 +14,16 @@ export function BulkActionBar() {
     setPrintBatchItemIds,
   } = useFolio();
 
-  if (checkedIds.size === 0) {
+  const hasSelection = checkedIds.size > 0;
+  const { mounted, exiting } = useAnimatedPresence(hasSelection, 160);
+  const lastCountRef = useRef(0);
+  if (hasSelection) lastCountRef.current = checkedIds.size;
+
+  if (!mounted) {
     return null;
   }
+
+  const displayCount = hasSelection ? checkedIds.size : lastCountRef.current;
 
   const selectedIds = Array.from(checkedIds);
   const canAdvanceStage = Boolean(activeTracker?.traits.pipeline && activeTracker.statuses.length > 1);
@@ -51,12 +60,16 @@ export function BulkActionBar() {
   return (
     <div
       data-overlay="bulk-bar"
+      data-exiting={exiting ? 'true' : 'false'}
       role="toolbar"
       aria-label="Bulk actions"
-      className="no-print animate-toast-in fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-bulk)] h-[40px] px-2.5 rounded-[10px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-lg)] flex items-center gap-2 whitespace-nowrap"
+      className={[
+        'no-print fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-bulk)] h-[40px] px-2.5 rounded-[10px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-lg)] flex items-center gap-2 whitespace-nowrap',
+        exiting ? 'animate-toast-out pointer-events-none' : 'animate-toast-in',
+      ].join(' ')}
     >
       <span className="font-mono text-[11.5px] font-medium tabular-nums px-1.5">
-        {checkedIds.size} selected
+        {displayCount} selected
       </span>
 
       <span className="w-[1px] h-[18px] bg-current opacity-20" aria-hidden="true" />

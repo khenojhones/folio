@@ -5,6 +5,7 @@ import { evaluateItemSla } from '../../core/sla-engine';
 import type { TraitKey } from '../../core/types';
 import { useFolio, type WorkspacePage } from '../../state/folio-store';
 import { SettingsIcon } from '../shared/SettingsIcon';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 const TRAIT_LABELS: Record<TraitKey, string> = {
@@ -37,6 +38,7 @@ export function Sidebar() {
   } = useFolio();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const { mounted: switcherMounted, exiting: switcherExiting } = useAnimatedPresence(switcherOpen, 120);
   const switcherRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -241,10 +243,13 @@ export function Sidebar() {
               </svg>
             </button>
 
-            {switcherOpen && (
+            {switcherMounted && (
               <div
                 data-overlay="popover"
-                className="animate-popover-in absolute left-0 right-0 top-[calc(100%+5px)] z-[var(--z-popover)] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1"
+                className={[
+                  'absolute left-0 right-0 top-[calc(100%+5px)] z-[var(--z-popover)] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+                  switcherExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
+                ].join(' ')}
               >
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
                   Workspaces

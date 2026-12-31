@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pf-paper" x1="31" y1="12" x2="91" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF4EA" />
+      <stop offset="100%" stop-color="#E7DAC6" />
+    </linearGradient>
+    <linearGradient id="pf-slate" x1="41" y1="42" x2="41" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8E9BA9" />
+      <stop offset="100%" stop-color="#626F7E" />
+    </linearGradient>
+    <linearGradient id="pf-clay" x1="83" y1="52" x2="34" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E39162" />
+      <stop offset="100%" stop-color="#BC5E34" />
+    </linearGradient>
+    <linearGradient id="pf-ink" x1="41" y1="88" x2="41" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E3844" />
+      <stop offset="100%" stop-color="#1A2129" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="116" height="116" rx="26" fill="#FAF7F2" stroke="#E6DFD4" stroke-width="2" />
+  <g transform="translate(12,12) scale(0.8)">
+    <polygon points="31,98 51,88 51,108" fill="url(#pf-ink)" stroke="url(#pf-ink)" stroke-width="0.45" stroke-linejoin="round" />
+    <polygon points="31,98 51,68 83,52 83,72 51,88" fill="url(#pf-clay)" stroke="url(#pf-clay)" stroke-width="0.45" stroke-linejoin="round" />
+    <polygon points="31,42 51,52 51,68 31,98" fill="url(#pf-slate)" stroke="url(#pf-slate)" stroke-width="0.45" stroke-linejoin="round" />
+    <polygon points="31,42 91,12 91,32 51,52" fill="url(#pf-paper)" stroke="url(#pf-paper)" stroke-width="0.45" stroke-linejoin="round" />
+  </g>
+</svg>

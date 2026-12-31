@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { renderQrSvg } from '../../core/qr-svg';
 import { useFolio } from '../../state/folio-store';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 function safeQrSvg(payload: string, sizePx: number): string {
   const svg = renderQrSvg(payload, sizePx);
@@ -24,23 +25,32 @@ export function BatchLabelsPrintModal() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, setActiveModal]);
 
+  const { mounted, exiting } = useAnimatedPresence(isOpen, 150);
+  const lastItemsRef = useRef<typeof items>([]);
+
   const selectedItems = useMemo(() => {
-    if (!isOpen) return [];
+    if (!isOpen) return lastItemsRef.current;
     const targetIds = printBatchItemIds.length > 0 ? printBatchItemIds : activeModal.itemIds;
     const byId = new Map(items.map((item) => [item.id, item]));
-    return targetIds.map((id) => byId.get(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+    const next = targetIds.map((id) => byId.get(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+    lastItemsRef.current = next;
+    return next;
   }, [isOpen, activeModal, printBatchItemIds, items]);
 
-  if (!isOpen) {
+  if (!mounted) {
     return null;
   }
 
   return (
     <div
       data-overlay="middle-modal"
-      className="fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4"
+      data-exiting={exiting ? 'true' : 'false'}
+      className={[
+        'fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4',
+        exiting ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in',
+      ].join(' ')}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && !exiting) {
           setActiveModal(null);
         }
       }}
@@ -49,7 +59,10 @@ export function BatchLabelsPrintModal() {
         role="dialog"
         aria-modal="true"
         aria-label="Print QR Labels (A4)"
-        className="w-[520px] max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
+        className={[
+          'w-[520px] max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden',
+          exiting ? 'animate-modal-out' : 'animate-modal-in',
+        ].join(' ')}
       >
         {/* Header */}
         <div className="no-print min-h-[48px] px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">

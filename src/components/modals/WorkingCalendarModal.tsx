@@ -75,8 +75,6 @@ export function WorkingCalendarModal() {
     setFeedback(null);
   }, [isOpen, settings.calendar_config]);
 
-  if (!isOpen) return null;
-
   const handleClose = () => setActiveModal(null);
 
   const toggleWeekday = (iso: number) => {
@@ -141,6 +139,7 @@ export function WorkingCalendarModal() {
 
   return (
     <ModalShell
+      open={isOpen}
       title="Working Calendar & Holidays"
       subtitle="Configure business hours, lunch break, and holiday or work suspension windows."
       onClose={handleClose}

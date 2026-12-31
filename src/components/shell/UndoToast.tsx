@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useFolio } from '../../state/folio-store';
+import { useEffect, useRef, useState } from 'react';
+import { useFolio, type UndoEntry } from '../../state/folio-store';
+import { useAnimatedPresence } from '../shared/useAnimatedPresence';
 
 const DURATION_MS = 5000;
 const TICK_MS = 50;
@@ -10,8 +11,12 @@ export function UndoToast() {
   const [hiddenId, setHiddenId] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState(DURATION_MS);
   const [paused, setPaused] = useState(false);
+  const lastEntryRef = useRef<UndoEntry | null>(null);
 
   const visible = latest !== null && latest.id !== hiddenId;
+  if (visible && latest) lastEntryRef.current = latest;
+
+  const { mounted, exiting } = useAnimatedPresence(visible, 160);
 
   useEffect(() => {
     if (!latest) return;
@@ -35,7 +40,8 @@ export function UndoToast() {
     return () => window.clearInterval(id);
   }, [visible, latest?.id, paused]);
 
-  if (!visible || !latest) {
+  const entry = visible && latest ? latest : lastEntryRef.current;
+  if (!mounted || !entry) {
     return null;
   }
 
@@ -43,15 +49,19 @@ export function UndoToast() {
 
   return (
     <div
-      key={latest.id}
+      key={entry.id}
       role="status"
       aria-live="polite"
+      data-exiting={exiting ? 'true' : 'false'}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="no-print animate-toast-in fixed bottom-[36px] right-4 z-[var(--z-toast)] rounded-[8px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-popover)] max-w-[90vw] overflow-hidden"
+      className={[
+        'no-print fixed bottom-[36px] right-4 z-[var(--z-toast)] rounded-[8px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-popover)] max-w-[90vw] overflow-hidden',
+        exiting ? 'animate-toast-out pointer-events-none' : 'animate-toast-in',
+      ].join(' ')}
     >
       <div className="h-[36px] px-2.5 flex items-center gap-2.5">
-        <span className="text-[12px] font-medium truncate max-w-[240px]">{latest.label}</span>
+        <span className="text-[12px] font-medium truncate max-w-[240px]">{entry.label}</span>
         <button
           type="button"
           onClick={() => void undoLastAction()}

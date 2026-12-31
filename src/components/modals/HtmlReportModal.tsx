@@ -64,8 +64,6 @@ export function HtmlReportModal() {
     [items, selectedTrackerId]
   );
 
-  if (!isOpen) return null;
-
   const handleClose = () => setActiveModal(null);
   const tz = settings.calendar_config.iana_timezone;
   const nowIso = nowIsoInTz(tz);
@@ -116,6 +114,7 @@ export function HtmlReportModal() {
 
   return (
     <ModalShell
+      open={isOpen}
       title="Export HTML Report"
       subtitle="Generate a self-contained offline report with zero external links."
       onClose={handleClose}
