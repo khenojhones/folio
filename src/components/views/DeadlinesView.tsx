@@ -78,7 +78,7 @@ function DeadlineGroup({
 }
 
 export function DeadlinesView() {
-  const { activeTracker, items, settings, setSelectedItemId, setActiveModal } = useFolio();
+  const { activeTracker, items, settings, setSelectedItemId } = useFolio();
 
   const nowIso = useMemo(
     () => nowIsoInTz(settings.calendar_config.iana_timezone),
@@ -148,29 +148,19 @@ export function DeadlinesView() {
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[var(--bg-surface)]">
       {/* Summary Header */}
-      <div className="min-h-[42px] px-3.5 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap shrink-0">
-        <div className="flex items-center gap-3 text-[11.5px]">
-          <span className="font-medium text-[var(--sla-breach-fg)]">
-            <span className="font-mono tabular-nums font-semibold">{grouped.overdue.length}</span> overdue
-          </span>
-          <span className="font-medium text-[var(--sla-warn-fg)]">
-            <span className="font-mono tabular-nums font-semibold">{grouped.dueSoon.length}</span> due soon
-          </span>
-          <span className="text-[var(--sla-paused-fg)]">
-            <span className="font-mono tabular-nums font-semibold">{grouped.paused.length}</span> paused
-          </span>
-          <span className="text-[var(--sla-ok-fg)]">
-            <span className="font-mono tabular-nums font-semibold">{grouped.onTrack.length}</span> on track
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setActiveModal({ type: 'working_calendar' })}
-          className="h-[26px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms]"
-        >
-          Working Calendar &amp; Holidays
-        </button>
+      <div className="min-h-[40px] px-3.5 py-1.5 border-b border-[var(--border-subtle)] flex items-center gap-3 flex-wrap shrink-0 text-[11.5px]">
+        <span className="font-medium text-[var(--sla-breach-fg)]">
+          <span className="font-mono tabular-nums font-semibold">{grouped.overdue.length}</span> overdue
+        </span>
+        <span className="font-medium text-[var(--sla-warn-fg)]">
+          <span className="font-mono tabular-nums font-semibold">{grouped.dueSoon.length}</span> due soon
+        </span>
+        <span className="text-[var(--sla-paused-fg)]">
+          <span className="font-mono tabular-nums font-semibold">{grouped.paused.length}</span> paused
+        </span>
+        <span className="text-[var(--sla-ok-fg)]">
+          <span className="font-mono tabular-nums font-semibold">{grouped.onTrack.length}</span> on track
+        </span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">

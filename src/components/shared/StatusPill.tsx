@@ -115,7 +115,7 @@ export function StatusPill({
           data-overlay="popover"
           aria-label="Select status"
           className={[
-            'absolute top-[calc(100%+5px)] z-[var(--z-popover)] min-w-[206px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+            'animate-popover-in absolute top-[calc(100%+5px)] z-[var(--z-popover)] min-w-[206px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
             align === 'right' ? 'right-0' : 'left-0',
           ].join(' ')}
         >

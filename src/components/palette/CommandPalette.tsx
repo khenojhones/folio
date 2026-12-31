@@ -246,7 +246,7 @@ export function CommandPalette() {
   return (
     <div
       data-overlay="top-modal"
-      className="no-print fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex justify-center items-start pt-[12vh] px-4"
+      className="no-print animate-backdrop-in fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex justify-center items-start pt-[12vh] px-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           setActiveModal(null);
@@ -257,7 +257,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-[530px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden flex flex-col"
+        className="animate-palette-in w-[530px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden flex flex-col"
       >
         {/* Search Input */}
         <div className="h-[46px] px-3.5 border-b border-[var(--border-subtle)] flex items-center gap-2.5">

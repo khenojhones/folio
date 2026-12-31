@@ -36,7 +36,7 @@ export function ModalShell({
   return (
     <div
       data-overlay="middle-modal"
-      className="no-print fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4"
+      className="no-print animate-backdrop-in fixed inset-0 z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[4px] flex items-center justify-center p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -48,7 +48,7 @@ export function ModalShell({
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ width: resolvedWidth }}
-        className="max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
+        className="animate-modal-in max-w-[92vw] max-h-[86vh] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="min-h-[48px] shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-start justify-between gap-3">

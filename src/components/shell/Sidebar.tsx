@@ -4,6 +4,7 @@ import { getTrackerItemLabels } from '../../core/presets';
 import { evaluateItemSla } from '../../core/sla-engine';
 import type { TraitKey } from '../../core/types';
 import { useFolio, type WorkspacePage } from '../../state/folio-store';
+import { SettingsIcon } from '../shared/SettingsIcon';
 import { WorkspaceIcon } from '../shared/WorkspaceIcon';
 
 const TRAIT_LABELS: Record<TraitKey, string> = {
@@ -243,7 +244,7 @@ export function Sidebar() {
             {switcherOpen && (
               <div
                 data-overlay="popover"
-                className="absolute left-0 right-0 top-[calc(100%+5px)] z-[var(--z-popover)] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1"
+                className="animate-popover-in absolute left-0 right-0 top-[calc(100%+5px)] z-[var(--z-popover)] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1"
               >
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
                   Workspaces
@@ -378,15 +379,7 @@ export function Sidebar() {
             onClick={() => setActiveModal({ type: 'app_settings' })}
             className="w-full h-[32px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms]"
           >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
-              <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.4" />
-              <path
-                d="M8 2V3.3M8 12.7V14M2 8H3.3M12.7 8H14M3.76 3.76L4.68 4.68M11.32 11.32L12.24 12.24M12.24 3.76L11.32 4.68M4.68 11.32L3.76 12.24"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-              />
-            </svg>
+            <SettingsIcon size={14} />
             <span>Settings</span>
           </button>
 

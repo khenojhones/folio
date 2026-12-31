@@ -4,8 +4,11 @@ import { DEFAULT_CALENDAR_CONFIG, createTrackerFromPreset } from '../../core/pre
 import type { AppSettings, Item, ItemEvent, StorageClient, Tracker, VaultInfo } from '../../core/types';
 import { FolioProvider, useFolio } from '../../state/folio-store';
 import { NewItemModal } from '../modals/NewItemModal';
+import { SettingsModal } from '../modals/SettingsModal';
 import { FirstRunSetupModal } from './FirstRunSetupModal';
 import { Sidebar } from './Sidebar';
+import { Topbar } from './Topbar';
+import { UndoToast } from './UndoToast';
 
 afterEach(() => {
   cleanup();
@@ -224,5 +227,117 @@ describe('v1.1.0 UX flows', () => {
     await waitFor(() => expect(mock.getTrackers()).toHaveLength(1));
     expect(mock.getTrackers()[0].name).toBe('My Dev Desk');
     expect(mock.client.setSetting).toHaveBeenCalledWith('setup_completed', true);
+  });
+
+  it('Topbar omits Theme/Density/Calendar controls and places New item button on the far right', async () => {
+    const office = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2026-12-28T09:00:00+08:00');
+    const mock = createMockClient({ trackers: [office] });
+
+    render(
+      <FolioProvider client={mock.client}>
+        <Topbar />
+      </FolioProvider>
+    );
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /New Record/i })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Toggle color theme/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Toggle row density/i })).toBeNull();
+    expect(screen.queryByTitle(/Working calendar/i)).toBeNull();
+
+    const headerButtons = screen.getAllByRole('button');
+    const lastBtn = headerButtons[headerButtons.length - 1];
+    expect(lastBtn.textContent).toContain('New Record');
+  });
+
+  it('UndoToast auto-hides after 5s, pauses on hover, and keeps undoStack intact', async () => {
+    vi.useFakeTimers();
+    try {
+      const office = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2026-12-28T09:00:00+08:00');
+      const mock = createMockClient({ trackers: [office] });
+
+      function Harness() {
+        const { ready, createItemFromCapture, undoStack } = useFolio();
+        if (!ready) return null;
+        return (
+          <div>
+            <button
+              type="button"
+              onClick={() => void createItemFromCapture(office.id, 'Permit Slip @3d')}
+            >
+              Add Item
+            </button>
+            <div data-testid="undo-len">{undoStack.length}</div>
+            <UndoToast />
+          </div>
+        );
+      }
+
+      render(
+        <FolioProvider client={mock.client}>
+          <Harness />
+        </FolioProvider>
+      );
+
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Add Item' }));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('status')).toBeTruthy();
+      expect(screen.getByTestId('undo-len').textContent).toBe('1');
+
+      // Hover pauses auto-dismiss
+      fireEvent.mouseEnter(screen.getByRole('status'));
+      await act(async () => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(screen.getByRole('status')).toBeTruthy();
+
+      // Mouse leave resumes and auto-hides after 5s without clearing undoStack
+      fireEvent.mouseLeave(screen.getByRole('status'));
+      await act(async () => {
+        vi.advanceTimersByTime(5100);
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.getByTestId('undo-len').textContent).toBe('1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('SettingsModal General tab persists Font Size selection', async () => {
+    const mock = createMockClient({});
+
+    function Harness() {
+      const { ready, setActiveModal } = useFolio();
+      if (!ready) return null;
+      return (
+        <div>
+          <button type="button" onClick={() => setActiveModal({ type: 'app_settings', tab: 'general' })}>
+            Open Settings
+          </button>
+          <SettingsModal />
+        </div>
+      );
+    }
+
+    render(
+      <FolioProvider client={mock.client}>
+        <Harness />
+      </FolioProvider>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Settings' }));
+    expect(screen.getByText('Font Size')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Large' }));
+
+    await waitFor(() => {
+      expect(mock.client.setSetting).toHaveBeenCalledWith('font_size', 'lg');
+    });
   });
 });

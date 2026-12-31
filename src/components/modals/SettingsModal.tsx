@@ -334,7 +334,7 @@ export function SettingsModal() {
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)]">
-            Folio v1.1.0
+            Folio v1.1.1
           </span>
           <button
             type="button"
@@ -422,13 +422,47 @@ export function SettingsModal() {
                   type="button"
                   onClick={() => void updateSettings('density', mode)}
                   className={[
-                    'px-2.5 rounded-[5px] text-[11.5px] font-medium capitalize',
+                    'px-2.5 rounded-[5px] text-[11.5px] font-medium capitalize transition-colors duration-[110ms]',
                     settings.density === mode
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]'
                       : 'text-[var(--ink-tertiary)]',
                   ].join(' ')}
                 >
                   {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                Font Size
+              </div>
+              <div className="text-[11.5px] text-[var(--ink-tertiary)]">
+                Scale interface text for comfortable reading.
+              </div>
+            </div>
+            <div className="h-[30px] p-[2px] rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-default)] flex">
+              {([
+                { key: 'sm', label: 'Small' },
+                { key: 'md', label: 'Default' },
+                { key: 'lg', label: 'Large' },
+                { key: 'xl', label: 'XL' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={settings.font_size === opt.key}
+                  onClick={() => void updateSettings('font_size', opt.key)}
+                  className={[
+                    'px-2.5 rounded-[5px] text-[11.5px] font-medium transition-colors duration-[110ms]',
+                    settings.font_size === opt.key
+                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-[var(--ink-tertiary)]',
+                  ].join(' ')}
+                >
+                  {opt.label}
                 </button>
               ))}
             </div>

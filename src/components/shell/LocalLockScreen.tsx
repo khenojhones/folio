@@ -28,13 +28,13 @@ export function LocalLockScreen() {
   return (
     <div
       data-overlay="lock-screen"
-      className="fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4"
+      className="animate-backdrop-in fixed inset-x-0 bottom-0 top-[36px] z-[var(--z-modal)] bg-[var(--backdrop)] backdrop-blur-[10px] flex items-center justify-center p-4"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="lock-screen-title"
-        className="w-[380px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden"
+        className="animate-modal-in w-[380px] max-w-[92vw] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] overflow-hidden"
       >
         <div className="p-5 flex flex-col gap-4">
           <div className="flex items-center gap-3">

@@ -1,6 +1,6 @@
 [package]
 name = "folio"
-version = "1.1.0"
+version = "1.1.1"
 description = "Folio local-first desktop WIP tracker"
 edition = "2021"
 

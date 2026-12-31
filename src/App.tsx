@@ -26,6 +26,14 @@ import { KanbanView } from './components/views/KanbanView';
 import { PrintQueueView } from './components/views/PrintQueueView';
 import { TableView } from './components/views/TableView';
 import { useFolio } from './state/folio-store';
+import type { FontSizeMode } from './core/types';
+
+const FONT_ZOOM: Record<FontSizeMode, number> = {
+  sm: 0.92,
+  md: 1,
+  lg: 1.08,
+  xl: 1.16,
+};
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -60,13 +68,24 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const currentInk = activeTracker?.ink ?? 'prussian';
 
-  // Keep root data attributes synchronized with active theme, fountain ink, and density.
+  // Keep root data attributes synchronized with active theme, fountain ink, density, and font size.
   useEffect(() => {
     const root = document.documentElement;
+    const inTauri = isTauriRuntime();
     root.setAttribute('data-theme', settings.theme);
     root.setAttribute('data-ink', currentInk);
     root.setAttribute('data-density', settings.density);
-  }, [settings.theme, currentInk, settings.density]);
+    root.setAttribute('data-font-size', settings.font_size);
+    root.setAttribute('data-runtime', inTauri ? 'tauri' : 'web');
+
+    if (inTauri) {
+      void import('@tauri-apps/api/webview')
+        .then(({ getCurrentWebview }) => getCurrentWebview().setZoom(FONT_ZOOM[settings.font_size]))
+        .catch(() => {
+          // Ignore if zoom API is unavailable in test/dev shell.
+        });
+    }
+  }, [settings.theme, currentInk, settings.density, settings.font_size]);
 
   // Listen to Tauri IPC events from the secondary Quick-Capture window and hotkey lock gate.
   useEffect(() => {
@@ -221,22 +240,27 @@ export function App() {
           <main className="flex-1 min-h-0 rounded-[10px] max-[860px]:rounded-none border border-[var(--border-default)] max-[860px]:border-0 bg-[var(--bg-surface)] shadow-[var(--shadow-frame)] flex flex-col overflow-hidden">
             <Topbar />
 
-            {activePage === 'briefing' && <BriefingView />}
-            {activePage === 'all' && (
-              <>
-                <FilterStrip searchInputRef={searchInputRef} />
-                <TableView />
-              </>
-            )}
-            {activePage === 'board' && activeTracker?.traits.pipeline && (
-              <>
-                <FilterStrip searchInputRef={searchInputRef} />
-                <KanbanView />
-              </>
-            )}
-            {activePage === 'deadlines' && activeTracker?.traits.sla && <DeadlinesView />}
-            {activePage === 'print_queue' && activeTracker?.traits.physical && <PrintQueueView />}
-            {activePage === 'completed' && <CompletedView />}
+            <div
+              key={`${activeTracker?.id ?? ''}-${activePage}`}
+              className="flex-1 min-h-0 flex flex-col animate-view-in"
+            >
+              {activePage === 'briefing' && <BriefingView />}
+              {activePage === 'all' && (
+                <>
+                  <FilterStrip searchInputRef={searchInputRef} />
+                  <TableView />
+                </>
+              )}
+              {activePage === 'board' && activeTracker?.traits.pipeline && (
+                <>
+                  <FilterStrip searchInputRef={searchInputRef} />
+                  <KanbanView />
+                </>
+              )}
+              {activePage === 'deadlines' && activeTracker?.traits.sla && <DeadlinesView />}
+              {activePage === 'print_queue' && activeTracker?.traits.physical && <PrintQueueView />}
+              {activePage === 'completed' && <CompletedView />}
+            </div>
 
             <StatusFooter />
           </main>

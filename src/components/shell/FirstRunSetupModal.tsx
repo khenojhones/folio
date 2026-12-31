@@ -241,6 +241,7 @@ export function FirstRunSetupModal() {
           aria-labelledby="onboarding-heading"
           className="w-full max-w-[540px] flex flex-col gap-6"
         >
+          <div key={currentStep} className="animate-view-in flex flex-col gap-5">
           <div className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
             Step {safeStepIndex + 1} of {steps.length}
           </div>
@@ -607,6 +608,7 @@ export function FirstRunSetupModal() {
               </div>
             </div>
           )}
+          </div>
 
           {errorMsg && (
             <div className="px-3.5 py-2.5 rounded-[8px] border border-[var(--sla-breach-border)] bg-[var(--sla-breach-bg)] text-[12.5px] text-[var(--sla-breach-fg)]">

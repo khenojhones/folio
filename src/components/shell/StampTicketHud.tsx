@@ -47,17 +47,12 @@ export function StampTicketHud() {
       aria-live="polite"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="no-print fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-hud)] min-w-[344px] max-w-[92vw] rounded-[11px] bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-[var(--shadow-lg)] overflow-hidden"
+      className="no-print animate-toast-in fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-hud)] min-w-[344px] max-w-[92vw] rounded-[11px] bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-[var(--shadow-lg)] overflow-hidden"
     >
       {/* Upper Ticket Stub */}
       <div className="px-4 pt-3 pb-2.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.055em] uppercase text-[var(--ink-tertiary)]">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: accentHex }}
-              aria-hidden="true"
-            />
             <span className="truncate">{stampHud.trackerName}</span>
             <span>· Stamped</span>
           </div>
@@ -92,7 +87,7 @@ export function StampTicketHud() {
       {/* Lower Control Code Section */}
       <div className="px-4 py-3 flex items-center justify-between gap-4">
         <div
-          className="font-mono text-[38px] leading-[40px] font-bold tracking-[0.04em] tabular-nums"
+          className="animate-stamp-settle font-mono text-[38px] leading-[40px] font-bold tracking-[0.04em] tabular-nums"
           style={{ color: accentHex }}
         >
           {stampHud.code}

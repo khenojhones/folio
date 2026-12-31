@@ -215,6 +215,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   selected_profiles: [],
   theme: 'light',
   density: 'compact',
+  font_size: 'md',
   active_operator: null,
   operator_list: [],
   show_operator_switcher: false,
@@ -243,9 +244,13 @@ function generateUuid(): string {
 function mergeSettings(raw: Partial<AppSettings>): AppSettings {
   const rawCalendar = raw.calendar_config;
   const rawLock = raw.local_lock;
+  const validFontSizes = new Set<AppSettings['font_size']>(['sm', 'md', 'lg', 'xl']);
+  const fontSize: AppSettings['font_size'] =
+    raw.font_size && validFontSizes.has(raw.font_size) ? raw.font_size : 'md';
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    font_size: fontSize,
     selected_profiles: Array.isArray(raw.selected_profiles)
       ? raw.selected_profiles
       : DEFAULT_SETTINGS.selected_profiles,

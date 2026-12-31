@@ -76,12 +76,14 @@ export interface LocalLockConfig {
 
 export type ThemeMode = 'light' | 'dark';
 export type DensityMode = 'compact' | 'airy';
+export type FontSizeMode = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface AppSettings {
   setup_completed: boolean;
   selected_profiles: string[];
   theme: ThemeMode;
   density: DensityMode;
+  font_size: FontSizeMode;
   active_operator: string | null;
   operator_list: string[];
   show_operator_switcher: boolean;

@@ -53,7 +53,7 @@ export function BulkActionBar() {
       data-overlay="bulk-bar"
       role="toolbar"
       aria-label="Bulk actions"
-      className="no-print fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-bulk)] h-[40px] px-2.5 rounded-[10px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-lg)] flex items-center gap-2 whitespace-nowrap"
+      className="no-print animate-toast-in fixed bottom-[22px] left-1/2 -translate-x-1/2 z-[var(--z-bulk)] h-[40px] px-2.5 rounded-[10px] bg-[var(--ink-primary)] text-[var(--ink-inverse)] shadow-[var(--shadow-lg)] flex items-center gap-2 whitespace-nowrap"
     >
       <span className="font-mono text-[11.5px] font-medium tabular-nums px-1.5">
         {checkedIds.size} selected
