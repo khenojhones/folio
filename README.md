@@ -2,12 +2,12 @@
   <img src="public/favicon.svg" alt="Folio logo" width="96" height="96" />
   <h1>Folio</h1>
   <p>
-    <em>A private, 100% offline Windows app for office staff and engineers — track documents, deadlines, claim stubs, and daily tasks right on your computer.</em>
+    <em>A private, offline Windows app for office staff and engineers — track documents, deadlines, claim stubs, and daily tasks right on your computer.</em>
   </p>
 
   <p>
     <a href="https://github.com/khenojhones/folio/releases/latest"><img src="https://img.shields.io/github/v/release/khenojhones/folio?style=flat-square&color=BC5E34" alt="Latest Release" /></a>
-    <img src="https://img.shields.io/badge/100%25%20Offline-No%20Cloud%20or%20Tracking-2E7D32?style=flat-square" alt="100% Offline, No Cloud or Tracking" />
+    <img src="https://img.shields.io/badge/Offline-No%20Cloud%20or%20Tracking-2E7D32?style=flat-square" alt="Offline, No Cloud or Tracking" />
     <a href="LICENSE"><img src="https://img.shields.io/github/license/khenojhones/folio?style=flat-square&color=2E3844" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%20PC-0078D4?style=flat-square" alt="Platform: Windows PC" />
   </p>

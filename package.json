@@ -2,7 +2,7 @@
   "name": "folio",
   "private": true,
   "version": "1.2.1",
-  "description": "Privacy-first, 100% offline desktop work tracker for office staff and engineers — local SQLite storage, 3-7-20 SLAs, QR print stubs, and encrypted backups.",
+  "description": "Private, offline Windows desktop app for office staff and engineers to track documents, deadlines, QR claim stubs, and daily tasks — saved only on your PC.",
   "license": "MIT",
   "homepage": "https://github.com/khenojhones/folio#readme",
   "repository": {
