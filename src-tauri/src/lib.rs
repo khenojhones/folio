@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod crypto;
 pub mod db;
+pub mod excel;
 pub mod hotkey;
 pub mod vault;
 
@@ -151,6 +152,7 @@ pub fn run() {
             commands::export_patch_file,
             commands::import_patch_file,
             commands::export_text_file,
+            commands::export_xlsx_file,
             commands::read_text_file,
             commands::set_local_lock,
             commands::verify_local_lock,

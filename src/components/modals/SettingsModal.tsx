@@ -336,7 +336,7 @@ export function SettingsModal() {
       footer={
         <>
           <span className="font-mono text-[10.5px] text-[var(--ink-tertiary)]">
-            Folio v1.2.1
+            Folio v1.3.0
           </span>
           <button
             type="button"
@@ -682,12 +682,25 @@ export function SettingsModal() {
 
           <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
             <span className="text-[10.5px] font-semibold uppercase tracking-[0.055em] text-[var(--ink-tertiary)]">
-              Read-Only HTML Report
+              Reports &amp; Exports
             </span>
             <p className="text-[12px] text-[var(--ink-secondary)]">
-              Export a self-contained offline HTML summary with optional Chain of Custody log.
+              Export editable Excel spreadsheets with custom columns or offline HTML reports.
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                disabled={!activeTracker && trackers.length === 0}
+                onClick={() =>
+                  setActiveModal({
+                    type: 'excel_export',
+                    trackerId: activeTracker?.id,
+                  })
+                }
+                className="h-[28px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-50"
+              >
+                Export Excel (.xlsx)...
+              </button>
               <button
                 type="button"
                 disabled={!activeTracker && trackers.length === 0}

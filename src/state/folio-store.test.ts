@@ -202,6 +202,7 @@ function createMockClient(seed?: {
       codeCollisions: [],
     })),
     exportTextFile: vi.fn(async () => {}),
+    exportXlsxFile: vi.fn(async () => {}),
     readTextFile: vi.fn(async () => ''),
 
     setLocalLock: vi.fn(async () => {

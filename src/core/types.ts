@@ -92,6 +92,56 @@ export interface AppSettings {
   calendar_config: CalendarConfig;
   local_lock: LocalLockConfig;
   last_active_tracker_id: string | null;
+  excel_export_configs: Record<string, ExcelExportConfig>;
+}
+
+export type ExcelColumnKind = 'builtin' | 'custom_field' | 'blank' | 'static';
+export type ExcelStatusScope = 'all' | 'open' | 'completed';
+export type ExcelDateRangeMode = 'all_time' | 'this_month' | 'last_30d' | 'custom';
+
+export interface ExcelColumnConfig {
+  id: string;
+  kind: ExcelColumnKind;
+  fieldId?: string;
+  label: string;
+  staticValue?: string;
+  enabled: boolean;
+}
+
+export interface ExcelExportConfig {
+  columns: ExcelColumnConfig[];
+  statusScope: ExcelStatusScope;
+  includeAudit: boolean;
+}
+
+export type ExcelCellValue =
+  | { kind: 'empty' }
+  | { kind: 'text'; value: string; quote_prefix?: boolean }
+  | { kind: 'number'; value: number }
+  | { kind: 'date'; year: number; month: number; day: number }
+  | {
+      kind: 'datetime';
+      year: number;
+      month: number;
+      day: number;
+      hour: number;
+      minute: number;
+      second: number;
+    };
+
+export interface ExcelColumnSpec {
+  header: string;
+  width: number;
+}
+
+export interface ExcelSheetSpec {
+  name: string;
+  columns: ExcelColumnSpec[];
+  rows: ExcelCellValue[][];
+}
+
+export interface WorkbookSpec {
+  sheets: ExcelSheetSpec[];
 }
 
 export interface PauseInterval {
@@ -287,6 +337,7 @@ export interface StorageClient {
   exportPatchFile(destPath: string, sinceEpochMs: number): Promise<void>;
   importPatchFile(srcPath: string): Promise<PatchImportResult>;
   exportTextFile(destPath: string, content: string): Promise<void>;
+  exportXlsxFile(destPath: string, workbook: WorkbookSpec): Promise<void>;
   readTextFile(srcPath: string): Promise<string>;
 
   setLocalLock(passphrase: string, autoLockMinutes: number): Promise<void>;

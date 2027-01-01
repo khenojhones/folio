@@ -11,6 +11,7 @@ import type {
   Subtask,
   Tracker,
   VaultInfo,
+  WorkbookSpec,
 } from '../core/types';
 
 export function createTauriStorageClient(): StorageClient {
@@ -118,6 +119,9 @@ export function createTauriStorageClient(): StorageClient {
     },
     exportTextFile(destPath: string, content: string): Promise<void> {
       return invoke<void>('export_text_file', { destPath, content });
+    },
+    exportXlsxFile(destPath: string, workbook: WorkbookSpec): Promise<void> {
+      return invoke<void>('export_xlsx_file', { destPath, workbook });
     },
     readTextFile(srcPath: string): Promise<string> {
       return invoke<string>('read_text_file', { srcPath });

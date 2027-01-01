@@ -336,6 +336,17 @@ pub fn export_text_file(dest_path: String, content: String) -> Result<(), String
 }
 
 #[tauri::command]
+pub fn export_xlsx_file(
+    dest_path: String,
+    workbook: crate::excel::WorkbookSpec,
+) -> Result<(), String> {
+    if dest_path.trim().is_empty() {
+        return Err("Export destination path cannot be empty.".to_string());
+    }
+    crate::excel::write_workbook_to_path(Path::new(&dest_path), &workbook)
+}
+
+#[tauri::command]
 pub fn read_text_file(src_path: String) -> Result<String, String> {
     std::fs::read_to_string(&src_path).map_err(|e| format!("Failed to read file: {e}"))
 }

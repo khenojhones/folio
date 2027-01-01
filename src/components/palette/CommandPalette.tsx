@@ -156,6 +156,11 @@ export function CommandPalette() {
         onSelect: () => setActiveModal({ type: 'app_settings' }),
       },
       {
+        id: 'cmd-excel',
+        label: 'Export Excel (.xlsx)',
+        onSelect: () => setActiveModal({ type: 'excel_export', trackerId: activeTracker?.id }),
+      },
+      {
         id: 'cmd-report',
         label: 'HTML Report',
         onSelect: () => setActiveModal({ type: 'html_report', trackerId: activeTracker?.id }),

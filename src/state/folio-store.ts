@@ -69,6 +69,7 @@ export type ActiveModal =
   | { type: 'working_calendar' }
   | { type: 'command_palette' }
   | { type: 'html_report'; trackerId?: string }
+  | { type: 'excel_export'; trackerId?: string }
   | { type: 'claim_stub_print'; itemId: string }
   | { type: 'batch_labels_print'; itemIds: string[] };
 
@@ -227,6 +228,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     auto_lock_minutes: 15,
   },
   last_active_tracker_id: null,
+  excel_export_configs: {},
 };
 
 function generateUuid(): string {
@@ -280,6 +282,12 @@ function mergeSettings(raw: Partial<AppSettings>): AppSettings {
               : 15,
         }
       : DEFAULT_SETTINGS.local_lock,
+    excel_export_configs:
+      raw.excel_export_configs &&
+      typeof raw.excel_export_configs === 'object' &&
+      !Array.isArray(raw.excel_export_configs)
+        ? raw.excel_export_configs
+        : {},
   };
 }
 

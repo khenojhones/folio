@@ -12,6 +12,7 @@ import type {
   VaultInfo,
 } from '../../core/types';
 import { FolioProvider, useFolio, type ActiveModal } from '../../state/folio-store';
+import { ExcelExportModal } from './ExcelExportModal';
 import { HtmlReportModal } from './HtmlReportModal';
 import { NewTrackerModal } from './NewTrackerModal';
 import { SettingsModal } from './SettingsModal';
@@ -172,6 +173,7 @@ function createMockClient(seed?: MockSeed) {
       codeCollisions: [],
     })),
     exportTextFile: vi.fn(async () => {}),
+    exportXlsxFile: vi.fn(async () => {}),
     readTextFile: vi.fn(async () => ''),
 
     setLocalLock: vi.fn(async () => {
@@ -218,6 +220,7 @@ function ModalHarness({
       <SettingsModal />
       <WorkingCalendarModal />
       <HtmlReportModal />
+      <ExcelExportModal />
     </div>
   );
 }
@@ -634,5 +637,67 @@ describe('Modals', () => {
     await waitFor(() => {
       expect((screen.getByLabelText(/^Name$/i) as HTMLInputElement).value).toBe('Original Desk');
     });
+  });
+
+  it('ExcelExportModal renames header, adds blank column, persists layout, and calls exportXlsxFile', async () => {
+    const tracker = makeSampleTracker();
+    const item = makeSampleItem(tracker.id, 'review');
+    mockSave.mockResolvedValue('C:\\Temp\\permits.xlsx');
+
+    const mock = renderWithModal(
+      { trackers: [tracker], items: [item] },
+      { type: 'excel_export', trackerId: tracker.id }
+    );
+    await openInitialModal();
+
+    fireEvent.change(screen.getByLabelText('Header label for builtin:code'), {
+      target: { value: 'Control No.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Blank Column' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Export \.xlsx$/i }));
+
+    await waitFor(() => {
+      expect(mock.client.exportXlsxFile).toHaveBeenCalledTimes(1);
+    });
+    expect(mock.client.setSetting).toHaveBeenCalledWith(
+      'excel_export_configs',
+      expect.objectContaining({
+        [tracker.id]: expect.objectContaining({
+          columns: expect.arrayContaining([
+            expect.objectContaining({ id: 'builtin:code', label: 'Control No.' }),
+            expect.objectContaining({ kind: 'blank', label: 'Remarks' }),
+          ]),
+        }),
+      })
+    );
+
+    const [destPath, workbook] = (mock.client.exportXlsxFile as ReturnType<typeof vi.fn>)
+      .mock.calls[0] as [string, { sheets: Array<{ columns: Array<{ header: string }> }> }];
+    expect(destPath).toBe('C:\\Temp\\permits.xlsx');
+    const headers = workbook.sheets[0].columns.map((c) => c.header);
+    expect(headers).toContain('Control No.');
+    expect(headers).toContain('Remarks');
+  });
+
+  it('ExcelExportModal skips persisting layout or loading events when Save dialog is cancelled', async () => {
+    const tracker = makeSampleTracker();
+    const item = makeSampleItem(tracker.id, 'review');
+    mockSave.mockResolvedValue(null);
+
+    const mock = renderWithModal(
+      { trackers: [tracker], items: [item] },
+      { type: 'excel_export', trackerId: tracker.id }
+    );
+    await openInitialModal();
+
+    fireEvent.click(screen.getByLabelText(/Include Chain of Custody/i));
+    fireEvent.click(screen.getByRole('button', { name: /^Export \.xlsx$/i }));
+
+    await waitFor(() => {
+      expect(mockSave).toHaveBeenCalledTimes(1);
+    });
+    expect(mock.client.setSetting).not.toHaveBeenCalledWith('excel_export_configs', expect.anything());
+    expect(mock.client.listEvents).not.toHaveBeenCalled();
+    expect(mock.client.exportXlsxFile).not.toHaveBeenCalled();
   });
 });

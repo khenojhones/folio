@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ItemInspector } from './components/inspector/ItemInspector';
+import { ExcelExportModal } from './components/modals/ExcelExportModal';
 import { HtmlReportModal } from './components/modals/HtmlReportModal';
 import { NewItemModal } from './components/modals/NewItemModal';
 import { NewTrackerModal } from './components/modals/NewTrackerModal';
@@ -280,6 +281,7 @@ export function App() {
           <SettingsModal />
           <WorkingCalendarModal />
           <HtmlReportModal />
+          <ExcelExportModal />
           <ClaimStubPrintModal />
           <BatchLabelsPrintModal />
 
