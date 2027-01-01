@@ -2,6 +2,9 @@
 name = "folio"
 version = "1.2.1"
 description = "Folio local-first desktop WIP tracker"
+license = "MIT"
+repository = "https://github.com/khenojhones/folio"
+homepage = "https://github.com/khenojhones/folio"
 edition = "2021"
 
 [lib]
