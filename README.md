@@ -3,12 +3,12 @@
   <h1>Folio</h1>
   <p>
     <em>Latin: leaf, sheet of paper, or numbered archival page</em><br />
-    A private, local-first, offline desktop work-in-progress tracker for software engineers and office staff.
+    A privacy-first, 100% offline desktop work-in-progress tracker for office staff and software engineers.
   </p>
 
   <p>
     <a href="https://github.com/khenojhones/folio/releases/latest"><img src="https://img.shields.io/github/v/release/khenojhones/folio?style=flat-square&color=BC5E34" alt="Latest Release" /></a>
-    <a href="https://github.com/khenojhones/folio/releases"><img src="https://img.shields.io/github/downloads/khenojhones/folio/total?style=flat-square&color=626F7E" alt="Downloads" /></a>
+    <img src="https://img.shields.io/badge/100%25%20Offline-Zero%20Telemetry-2E7D32?style=flat-square" alt="100% Offline, Zero Telemetry" />
     <a href="LICENSE"><img src="https://img.shields.io/github/license/khenojhones/folio?style=flat-square&color=2E3844" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square" alt="Platform: Windows x64" />
     <img src="https://img.shields.io/badge/stack-Tauri%202%20%7C%20Rust%20%7C%20React%2019%20%7C%20SQLite-1A2129?style=flat-square" alt="Stack: Tauri 2, Rust, React 19, SQLite" />
@@ -16,8 +16,8 @@
 
   <p>
     <a href="#download--install">Download</a> ·
-    <a href="#features">Features</a> ·
     <a href="#privacy--security">Privacy &amp; Security</a> ·
+    <a href="#features">Features</a> ·
     <a href="#architecture--vault-layout">Architecture</a> ·
     <a href="#faq">FAQ</a> ·
     <a href="#development">Development</a> ·
@@ -27,18 +27,34 @@
 
 ---
 
-Folio helps **software engineers** defeat Day-3 abandonment and context amnesia, and helps **office staff** track physical records and 3-7-20 working-day SLAs — with zero cloud accounts, zero telemetry, and 100% on-device SQLite storage.
+Folio helps **office staff** track physical records, 3-7-20 working-day SLAs, Control Codes, and printable Claim Stubs — and helps **software engineers** defeat Day-3 abandonment and context amnesia. All data stays strictly on your device in a local SQLite database, with zero cloud accounts, zero telemetry, and zero external network requests.
 
 ## Download & Install
 
-Grab the latest Windows build from [GitHub Releases](https://github.com/khenojhones/folio/releases/latest):
+Grab the latest Windows build from [GitHub Releases](https://github.com/khenojhones/folio/releases/latest) (verified SHA-256 checksums are published in the release notes):
 
 | File | Type | Vault Location |
 | :--- | :--- | :--- |
 | `Folio_1.2.1_x64-setup.exe` | Windows x64 NSIS installer (current-user install) | `%USERPROFILE%\Documents\Folio_Vault\` |
 | `folio.exe` | Portable Windows x64 executable (no install) | `.\Folio_Vault\` beside the `.exe` when running in portable mode |
 
-> **Windows SmartScreen Note:** Release binaries are currently unsigned. On first launch, Windows SmartScreen may show an unrecognized app warning — click **More info → Run anyway** if you trust the download from this repository's Releases page, or build directly from source under [Development](#development).
+> **Windows SmartScreen Note:** Release binaries are currently unsigned. On first launch, Windows SmartScreen may show an unrecognized app warning — click **More info → Run anyway** if you verified the SHA-256 checksum from this repository's Releases page, or build directly from source under [Development](#development).
+
+## Privacy & Security
+
+Folio is built for sensitive office records and private day-to-day work where cloud uploads are unwanted or prohibited:
+
+| Layer | Protection |
+| :--- | :--- |
+| **Zero Network & Zero Telemetry** | No accounts, no cloud sync, no analytics, no update pings, and no external API calls. Fonts (`Instrument Sans`, `JetBrains Mono`) are vendored in `src/assets/fonts/`, icons are inline SVGs, and QR codes are generated locally via `uqr`. Tauri enforces a strict no-network CSP (`default-src 'self'`), so Folio works on air-gapped office PCs. |
+| **On-Device Vault** | All records live locally in SQLite (`core.sqlite`) with `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, soft-delete tombstones, and automatic pre-migration snapshots (newest 5 retained). |
+| **Encrypted `.folio` Backups** | Full workspace archives can be protected with **Argon2id + AES-256-GCM** encryption when you supply a passphrase, keeping offsite backups confidential. |
+| **Local Lock (Casual Screen Lock)** | An optional PIN lock hides the UI and blocks blind `Alt+Shift+Space` Quick Capture writes while locked. **Important:** Local Lock is a casual screen lock over plain `core.sqlite`, **not** full-disk encryption. Pair it with encrypted `.folio` exports or OS disk encryption (e.g., BitLocker) for encryption at rest. |
+
+Full Content Security Policy enforced in `src-tauri/tauri.conf.json`:
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost;
+```
 
 ## Features
 
@@ -66,14 +82,6 @@ Mix only the traits a workspace needs — disabled traits are omitted completely
 - **`.folio-patch` Delta Exchange:** Sync incremental changes between devices offline with tombstone awareness.
 - **`.blueprint.json` Templates:** Share structure-only workspace configurations with zero item data.
 - **Read-Only HTML Manager Reports:** Generate self-contained, single-file reports ready to print or share.
-
-## Privacy & Security
-
-- **100% Offline, Zero Telemetry:** No accounts, no cloud sync, no analytics, no update pings, and no external network requests.
-- **Zero External Assets:** `Instrument Sans` and `JetBrains Mono` variable fonts are vendored in `src/assets/fonts/`, icons are inline SVGs, and QR codes are generated locally via `uqr`.
-- **Strict No-Network CSP:** Enforced in `src-tauri/tauri.conf.json`:
-  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost;`
-- **Local Lock Security Boundary:** Optional **Local Lock** is a **casual UI screen lock** over plain `core.sqlite` (it also blocks blind `Alt+Shift+Space` Quick Capture writes while locked). It is **not** full-disk encryption. For encryption at rest or safe offsite backups, use password-encrypted `.folio` archives (**Argon2id + AES-256-GCM**) or OS disk encryption (e.g., BitLocker).
 
 ## Architecture & Vault Layout
 
@@ -111,7 +119,7 @@ No. All fonts, icons, and QR generation are bundled locally, and Tauri enforces 
 No. Local Lock prevents casual shoulder-surfing inside the app UI and blocks Quick Capture writes while locked, but `core.sqlite` itself remains unencrypted on disk. Use encrypted `.folio` exports (Argon2id + AES-256-GCM) or OS-level disk encryption if you need encryption at rest.
 
 #### Why does Windows SmartScreen warn when opening the installer?
-The Windows builds are currently unsigned because they do not use a paid code-signing certificate. Click **More info → Run anyway** if you downloaded directly from this repository's [Releases](https://github.com/khenojhones/folio/releases/latest) page, or compile from source below.
+The Windows builds are currently unsigned because they do not use a paid code-signing certificate. Click **More info → Run anyway** after verifying the SHA-256 checksum on this repository's [Releases](https://github.com/khenojhones/folio/releases/latest) page, or compile from source below.
 
 ## Development
 

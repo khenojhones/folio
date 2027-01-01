@@ -2,7 +2,7 @@
   "name": "folio",
   "private": true,
   "version": "1.2.1",
-  "description": "Local-first, offline desktop work-in-progress tracker for engineers and office staff (Tauri 2, Rust, SQLite FTS5, React 19).",
+  "description": "Privacy-first, 100% offline desktop work tracker for office staff and engineers — local SQLite storage, 3-7-20 SLAs, QR print stubs, and encrypted backups.",
   "license": "MIT",
   "homepage": "https://github.com/khenojhones/folio#readme",
   "repository": {

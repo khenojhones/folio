@@ -1,7 +1,7 @@
 [package]
 name = "folio"
 version = "1.2.1"
-description = "Folio local-first desktop WIP tracker"
+description = "Privacy-first, offline desktop work tracker for office staff and engineers"
 license = "MIT"
 repository = "https://github.com/khenojhones/folio"
 homepage = "https://github.com/khenojhones/folio"
