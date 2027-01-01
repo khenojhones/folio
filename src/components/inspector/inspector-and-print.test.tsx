@@ -96,6 +96,17 @@ function createMockClient(seed?: {
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((s) => structuredClone(s))
     ),
+    listSubtasksForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return subtasks
+        .filter((s) => activeIds.has(s.item_id) && s.deleted_at === null)
+        .sort((a, b) => a.item_id.localeCompare(b.item_id) || a.sort_order - b.sort_order)
+        .map((s) => structuredClone(s));
+    }),
     upsertSubtask: vi.fn(async (subtask) => {
       const idx = subtasks.findIndex((s) => s.id === subtask.id);
       if (idx >= 0) subtasks[idx] = structuredClone(subtask);
@@ -110,6 +121,17 @@ function createMockClient(seed?: {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((e) => structuredClone(e))
     ),
+    listEventsForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return events
+        .filter((e) => e.tracker_id === trackerId && activeIds.has(e.item_id))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((e) => structuredClone(e));
+    }),
     appendEvent: vi.fn(async (evt) => {
       events.push(structuredClone(evt));
     }),

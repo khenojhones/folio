@@ -15,6 +15,7 @@ import type {
 import { FolioProvider, useFolio } from '../../state/folio-store';
 import { Checkbox } from '../shared/Checkbox';
 import { SlaPill } from '../shared/SlaPill';
+import { StatusPill } from '../shared/StatusPill';
 import { SubitemBadge } from '../shared/SubitemBadge';
 import { BriefingView } from './BriefingView';
 import { BulkActionBar } from './BulkActionBar';
@@ -112,6 +113,16 @@ function createMockClient(seed: {
     listSubtasks: vi.fn(async (itemId) =>
       subtasks.filter((s) => s.item_id === itemId && s.deleted_at === null).map((s) => structuredClone(s))
     ),
+    listSubtasksForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return subtasks
+        .filter((s) => activeIds.has(s.item_id) && s.deleted_at === null)
+        .map((s) => structuredClone(s));
+    }),
     upsertSubtask: vi.fn(async (subtask) => {
       const idx = subtasks.findIndex((s) => s.id === subtask.id);
       if (idx >= 0) subtasks[idx] = structuredClone(subtask);
@@ -119,6 +130,14 @@ function createMockClient(seed: {
     }),
     softDeleteSubtask: vi.fn(async () => {}),
     listEvents: vi.fn(async (itemId) => events.filter((e) => e.item_id === itemId)),
+    listEventsForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return events.filter((e) => e.tracker_id === trackerId && activeIds.has(e.item_id));
+    }),
     appendEvent: vi.fn(async (evt) => {
       events.push(structuredClone(evt));
     }),
@@ -638,5 +657,52 @@ describe('KanbanView', () => {
       expect(screen.getByTestId('item-statuses').textContent).toContain('k-1:in_progress');
     });
     expect(within(targetCol).getByText('Implement cache eviction')).toBeTruthy();
+  });
+
+  it('StatusPill flips upward with clamped maxHeight and right-anchors when align="right"', () => {
+    const origInnerHeight = window.innerHeight;
+    const origInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 300 });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 });
+
+    const statuses = Array.from({ length: 8 }, (_, i) => ({
+      id: `s${i}`,
+      label: `Very Long Document Processing Stage ${i + 1}`,
+      color: '#244cc8',
+      category: 'active' as const,
+    }));
+
+    const { container } = render(
+      <StatusPill
+        status={statuses[0]}
+        statuses={statuses}
+        align="right"
+        onSelect={() => {}}
+      />
+    );
+    const trigger = container.querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement;
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      x: 680,
+      y: 220,
+      top: 220,
+      bottom: 244,
+      left: 680,
+      right: 784,
+      width: 104,
+      height: 24,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    fireEvent.click(trigger);
+    const listbox = screen.getByRole('listbox', { name: 'Select status' });
+    // spaceBelow = 300 - 244 - 5 - 8 = 43, spaceAbove = 220 - 5 - 8 = 207 (< estHeight 260, but > spaceBelow)
+    expect(listbox.style.bottom).toBe('85px');
+    expect(listbox.style.maxHeight).toBe('207px');
+    expect(listbox.style.right).toBe('16px');
+    expect(listbox.style.left).toBe('');
+    expect(listbox.className).toContain('max-w-[260px]');
+
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: origInnerWidth });
   });
 });

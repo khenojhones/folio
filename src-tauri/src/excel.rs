@@ -503,4 +503,46 @@ mod tests {
         write_workbook_to_path(&tmp, &spec).expect("1-column xlsx should succeed");
         let _ = fs::remove_file(&tmp);
     }
+
+    #[test]
+    fn test_validation_guards_and_row_height_estimation() {
+        let tmp = std::env::temp_dir().join(format!("folio_excel_err_{}.xlsx", Uuid::new_v4()));
+
+        let empty_book = WorkbookSpec { sheets: vec![] };
+        assert!(write_workbook_to_path(&tmp, &empty_book).is_err());
+
+        let zero_col_book = WorkbookSpec {
+            sheets: vec![SheetSpec {
+                name: "EmptyCols".to_string(),
+                columns: vec![],
+                rows: vec![],
+            }],
+        };
+        assert!(write_workbook_to_path(&tmp, &zero_col_book).is_err());
+        assert!(!tmp.exists());
+
+        let short_row = vec![CellValue::Text {
+            value: "Short".to_string(),
+            quote_prefix: false,
+            tone: None,
+            wrap: false,
+        }];
+        assert_eq!(estimate_row_height(&short_row, &[20.0]), DEFAULT_ROW_HEIGHT);
+
+        let multiline_row = vec![CellValue::Text {
+            value: "Line one\nLine two\nLine three".to_string(),
+            quote_prefix: false,
+            tone: None,
+            wrap: true,
+        }];
+        assert!(estimate_row_height(&multiline_row, &[20.0]) > DEFAULT_ROW_HEIGHT);
+
+        let huge_row = vec![CellValue::Text {
+            value: "a".repeat(500),
+            quote_prefix: false,
+            tone: None,
+            wrap: true,
+        }];
+        assert_eq!(estimate_row_height(&huge_row, &[13.0]), 96.0);
+    }
 }

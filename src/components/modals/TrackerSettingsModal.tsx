@@ -18,6 +18,7 @@ import type {
 import { useFolio } from '../../state/folio-store';
 import { StatusIcon } from '../shared/StatusIcon';
 import { ModalShell } from './ModalShell';
+import { formatErr, slugify } from './modal-utils';
 
 const TRAIT_META: Array<{ key: TraitKey; label: string; desc: string }> = [
   { key: 'pipeline', label: 'Pipeline / Kanban', desc: 'Status pills, Kanban board, stage transitions.' },
@@ -33,20 +34,6 @@ const FIELD_TYPES: CustomFieldType[] = ['text', 'single_select', 'date', 'number
 function makeShortId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${rand}`;
-}
-
-function slugFileName(name: string): string {
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'tracker';
-}
-
-function formatErr(err: unknown, fallback: string): string {
-  if (typeof err === 'string' && err.trim()) return err;
-  if (err instanceof Error && err.message.trim()) return err.message;
-  return fallback;
 }
 
 export function TrackerSettingsModal() {
@@ -278,7 +265,7 @@ export function TrackerSettingsModal() {
       const draft = buildDraftTracker();
       const blueprint = exportBlueprint(draft, nowIso);
       const destPath = await save({
-        defaultPath: `${slugFileName(draft.name)}.blueprint.json`,
+        defaultPath: `${slugify(draft.name, 'tracker')}.blueprint.json`,
         title: 'Export Tracker Blueprint',
         filters: [{ name: 'Folio Blueprint', extensions: ['json'] }],
       });

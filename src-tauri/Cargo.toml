@@ -4,7 +4,6 @@ version = "1.3.0"
 description = "Private, offline Windows desktop app for office staff and engineers"
 license = "MIT"
 repository = "https://github.com/khenojhones/folio"
-homepage = "https://github.com/khenojhones/folio"
 edition = "2021"
 
 [lib]

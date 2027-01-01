@@ -233,6 +233,15 @@ pub fn list_subtasks(state: State<'_, AppState>, item_id: String) -> Result<Vec<
 }
 
 #[tauri::command]
+pub fn list_subtasks_for_tracker(
+    state: State<'_, AppState>,
+    tracker_id: String,
+) -> Result<Vec<Subtask>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_subtasks_for_tracker(&session.db()?.conn, &tracker_id)
+}
+
+#[tauri::command]
 pub fn upsert_subtask(state: State<'_, AppState>, subtask: Subtask) -> Result<(), String> {
     let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
     queries::upsert_subtask(&session.db()?.conn, &subtask)
@@ -253,6 +262,15 @@ pub fn soft_delete_subtask(
 pub fn list_events(state: State<'_, AppState>, item_id: String) -> Result<Vec<ItemEvent>, String> {
     let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
     queries::list_events(&session.db()?.conn, &item_id)
+}
+
+#[tauri::command]
+pub fn list_events_for_tracker(
+    state: State<'_, AppState>,
+    tracker_id: String,
+) -> Result<Vec<ItemEvent>, String> {
+    let session = state.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    queries::list_events_for_tracker(&session.db()?.conn, &tracker_id)
 }
 
 #[tauri::command]
@@ -477,5 +495,14 @@ mod tests {
     fn test_ensure_unlocked_blocks_when_locked() {
         assert!(ensure_unlocked(true).is_err());
         assert!(ensure_unlocked(false).is_ok());
+    }
+
+    #[test]
+    fn test_export_xlsx_file_rejects_blank_dest_path() {
+        let err = export_xlsx_file(
+            "   ".to_string(),
+            crate::excel::WorkbookSpec { sheets: vec![] },
+        );
+        assert!(err.is_err());
     }
 }

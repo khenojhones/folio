@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CalendarConfig, HolidayEntry } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
 import { ModalShell } from './ModalShell';
+import { formatErr } from './modal-utils';
 
 const WEEKDAYS = [
   { iso: 1, label: 'Mon' },
@@ -15,12 +16,6 @@ const WEEKDAYS = [
 
 function makeHolidayId(): string {
   return `hol_${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function formatErr(err: unknown, fallback: string): string {
-  if (typeof err === 'string' && err.trim()) return err;
-  if (err instanceof Error && err.message.trim()) return err.message;
-  return fallback;
 }
 
 export function WorkingCalendarModal() {

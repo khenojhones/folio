@@ -331,10 +331,12 @@ export interface StorageClient {
   restoreItems(ids: string[], nowIso: string, actorName: string | null): Promise<void>;
 
   listSubtasks(itemId: string): Promise<Subtask[]>;
+  listSubtasksForTracker(trackerId: string): Promise<Subtask[]>;
   upsertSubtask(subtask: Subtask): Promise<void>;
   softDeleteSubtask(id: string, deletedAtMs: number, nowIso: string): Promise<void>;
 
   listEvents(itemId: string): Promise<ItemEvent[]>;
+  listEventsForTracker(trackerId: string): Promise<ItemEvent[]>;
   appendEvent(event: ItemEvent): Promise<void>;
 
   searchFts(query: string, trackerId?: string): Promise<FtsSearchHit[]>;

@@ -445,6 +445,8 @@ export function FolioProvider({ client: injectedClient, children }: FolioProvide
     setSettings(merged);
     setTrackers(sorted);
     setItems(nextItems);
+    setSubtasksByItemId({});
+    setEventsByItemId({});
     setSetupCompleted(isSetupDone);
     if (!ready || options?.syncLock || vaultChanged) {
       setLocked(lockState.enabled);

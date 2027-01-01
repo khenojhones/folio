@@ -5,20 +5,7 @@ import { generateHtmlReport } from '../../core/html-report';
 import type { ItemEvent } from '../../core/types';
 import { useFolio } from '../../state/folio-store';
 import { ModalShell } from './ModalShell';
-
-function slugify(name: string): string {
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'folio-report';
-}
-
-function formatErr(err: unknown, fallback: string): string {
-  if (typeof err === 'string' && err.trim()) return err;
-  if (err instanceof Error && err.message.trim()) return err.message;
-  return fallback;
-}
+import { formatErr, slugify } from './modal-utils';
 
 export function HtmlReportModal() {
   const {
@@ -27,7 +14,6 @@ export function HtmlReportModal() {
     trackers,
     activeTracker,
     items,
-    eventsByItemId,
     settings,
     client,
   } = useFolio();
@@ -73,32 +59,29 @@ export function HtmlReportModal() {
     setBusy(true);
     setFeedback(null);
     try {
-      const mergedEvents: Record<string, ItemEvent[]> = { ...eventsByItemId };
+      const destPath = await save({
+        defaultPath: `${slugify(tracker.name, 'folio-report')}-report.html`,
+        title: 'Save Read-Only HTML Report',
+        filters: [{ name: 'HTML Report', extensions: ['html'] }],
+      });
+      if (!destPath) return;
+
+      const freshEvents: Record<string, ItemEvent[]> = {};
       if (includeAudit) {
-        await Promise.all(
-          trackerItems.map(async (item) => {
-            if (!mergedEvents[item.id]) {
-              mergedEvents[item.id] = await client.listEvents(item.id);
-            }
-          })
-        );
+        const rows = await client.listEventsForTracker(tracker.id);
+        for (const evt of rows) {
+          (freshEvents[evt.item_id] ??= []).push(evt);
+        }
       }
 
       const html = generateHtmlReport({
         tracker,
         items: trackerItems,
-        eventsByItemId: mergedEvents,
+        eventsByItemId: freshEvents,
         calendar: settings.calendar_config,
         includeAudit,
         generatedAtIso: nowIso,
       });
-
-      const destPath = await save({
-        defaultPath: `${slugify(tracker.name)}-report.html`,
-        title: 'Save Read-Only HTML Report',
-        filters: [{ name: 'HTML Report', extensions: ['html'] }],
-      });
-      if (!destPath) return;
 
       await client.exportTextFile(destPath, html);
       setFeedback({ kind: 'ok', text: `Saved report to ${destPath}.` });

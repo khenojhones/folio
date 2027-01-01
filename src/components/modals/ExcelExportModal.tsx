@@ -19,6 +19,7 @@ import type {
 import { useFolio } from '../../state/folio-store';
 import { Checkbox } from '../shared/Checkbox';
 import { ModalShell } from './ModalShell';
+import { formatErr, slugify } from './modal-utils';
 
 const KIND_STYLES: Record<ExcelColumnKind, { label: string; className: string }> = {
   builtin: {
@@ -49,22 +50,8 @@ function excelColLetter(index: number): string {
   return result;
 }
 
-function slugify(name: string): string {
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'folio-export';
-}
-
 function makeColId(prefix: 'blank' | 'static'): string {
   return `${prefix}:${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function formatErr(err: unknown, fallback: string): string {
-  if (typeof err === 'string' && err.trim()) return err;
-  if (err instanceof Error && err.message.trim()) return err.message;
-  return fallback;
 }
 
 function SelectChevron() {
@@ -95,8 +82,6 @@ export function ExcelExportModal() {
     trackers,
     activeTracker,
     items,
-    subtasksByItemId,
-    eventsByItemId,
     settings,
     client,
     updateSettings,
@@ -271,7 +256,7 @@ export function ExcelExportModal() {
     try {
       const today = todayYmdInTz(tz);
       const destPath = await save({
-        defaultPath: `${slugify(tracker.name)}-${today}.xlsx`,
+        defaultPath: `${slugify(tracker.name, 'folio-export')}-${today}.xlsx`,
         title: 'Export Excel Workbook (.xlsx)',
         filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }],
       });
@@ -292,26 +277,20 @@ export function ExcelExportModal() {
         tracker.traits.hierarchy &&
         columns.some((c) => c.enabled && c.id === 'builtin:subtasks_progress');
 
-      const mergedSubtasks: Record<string, Subtask[]> = { ...subtasksByItemId };
+      const freshSubtasks: Record<string, Subtask[]> = {};
       if (needSubtasks) {
-        await Promise.all(
-          filteredItems.map(async (item) => {
-            if (!mergedSubtasks[item.id]) {
-              mergedSubtasks[item.id] = await client.listSubtasks(item.id);
-            }
-          })
-        );
+        const rows = await client.listSubtasksForTracker(tracker.id);
+        for (const sub of rows) {
+          (freshSubtasks[sub.item_id] ??= []).push(sub);
+        }
       }
 
-      const mergedEvents: Record<string, ItemEvent[]> = { ...eventsByItemId };
+      const freshEvents: Record<string, ItemEvent[]> = {};
       if (includeAudit) {
-        await Promise.all(
-          filteredItems.map(async (item) => {
-            if (!mergedEvents[item.id]) {
-              mergedEvents[item.id] = await client.listEvents(item.id);
-            }
-          })
-        );
+        const rows = await client.listEventsForTracker(tracker.id);
+        for (const evt of rows) {
+          (freshEvents[evt.item_id] ??= []).push(evt);
+        }
       }
 
       const workbook = buildWorkbookSpec({
@@ -321,8 +300,8 @@ export function ExcelExportModal() {
         calendar: settings.calendar_config,
         nowIso: exportNowIso,
         includeAudit,
-        subtasksByItemId: mergedSubtasks,
-        eventsByItemId: mergedEvents,
+        subtasksByItemId: freshSubtasks,
+        eventsByItemId: freshEvents,
       });
 
       await client.exportXlsxFile(destPath, workbook);
@@ -620,8 +599,12 @@ export function ExcelExportModal() {
           return (
             <div
               key={col.id}
-              draggable
+              data-col-row="true"
               onDragStart={(e) => {
+                if (!e.currentTarget.draggable) {
+                  e.preventDefault();
+                  return;
+                }
                 setDragIndex(idx);
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', String(idx));
@@ -638,7 +621,8 @@ export function ExcelExportModal() {
                 setDragIndex(null);
                 setDragOverIndex(null);
               }}
-              onDragEnd={() => {
+              onDragEnd={(e) => {
+                e.currentTarget.draggable = false;
                 setDragIndex(null);
                 setDragOverIndex(null);
               }}
@@ -653,6 +637,14 @@ export function ExcelExportModal() {
               <span
                 title="Drag to reorder"
                 aria-hidden="true"
+                onMouseDown={(e) => {
+                  const row = e.currentTarget.closest<HTMLElement>('[data-col-row]');
+                  if (row) row.draggable = true;
+                }}
+                onMouseUp={(e) => {
+                  const row = e.currentTarget.closest<HTMLElement>('[data-col-row]');
+                  if (row) row.draggable = false;
+                }}
                 className="text-[var(--ink-tertiary)]/55 group-hover:text-[var(--ink-tertiary)] cursor-grab active:cursor-grabbing shrink-0"
               >
                 <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">

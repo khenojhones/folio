@@ -5,13 +5,16 @@ import { StatusIcon } from './StatusIcon';
 import { useAnimatedPresence } from './useAnimatedPresence';
 
 const MENU_MIN_WIDTH = 206;
+const MENU_MAX_WIDTH = 260;
 const MENU_GAP = 5;
 const VIEWPORT_PAD = 8;
 
 interface MenuPosition {
-  left: number;
+  left?: number;
+  right?: number;
   top?: number;
   bottom?: number;
+  maxHeight: number;
   flipUp: boolean;
 }
 
@@ -43,18 +46,46 @@ export function StatusPill({
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     const estHeight = Math.min(260, (statuses?.length ?? 1) * 32 + 12);
-    const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_PAD;
-    const spaceAbove = rect.top - MENU_GAP - VIEWPORT_PAD;
-    const flipUp = spaceBelow < estHeight && spaceAbove >= estHeight;
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_PAD);
+    const spaceAbove = Math.max(0, rect.top - MENU_GAP - VIEWPORT_PAD);
+    const flipUp = spaceBelow < estHeight && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(260, Math.max(120, flipUp ? spaceAbove : spaceBelow));
 
-    const rawLeft = align === 'right' ? rect.right - MENU_MIN_WIDTH : rect.left;
-    const maxLeft = Math.max(VIEWPORT_PAD, window.innerWidth - MENU_MIN_WIDTH - VIEWPORT_PAD);
-    const left = Math.max(VIEWPORT_PAD, Math.min(maxLeft, rawLeft));
+    const horizPos =
+      align === 'right'
+        ? {
+            right: Math.max(
+              VIEWPORT_PAD,
+              Math.min(
+                Math.max(VIEWPORT_PAD, window.innerWidth - MENU_MIN_WIDTH - VIEWPORT_PAD),
+                window.innerWidth - rect.right
+              )
+            ),
+          }
+        : {
+            left: Math.max(
+              VIEWPORT_PAD,
+              Math.min(
+                Math.max(VIEWPORT_PAD, window.innerWidth - MENU_MAX_WIDTH - VIEWPORT_PAD),
+                rect.left
+              )
+            ),
+          };
 
     if (flipUp) {
-      setMenuPos({ left, bottom: window.innerHeight - rect.top + MENU_GAP, flipUp: true });
+      setMenuPos({
+        ...horizPos,
+        bottom: window.innerHeight - rect.top + MENU_GAP,
+        maxHeight,
+        flipUp: true,
+      });
     } else {
-      setMenuPos({ left, top: rect.bottom + MENU_GAP, flipUp: false });
+      setMenuPos({
+        ...horizPos,
+        top: rect.bottom + MENU_GAP,
+        maxHeight,
+        flipUp: false,
+      });
     }
   };
 
@@ -177,14 +208,17 @@ export function StatusPill({
             aria-label="Select status"
             style={{
               position: 'fixed',
-              left: `${menuPos.left}px`,
+              maxHeight: `${menuPos.maxHeight}px`,
+              ...(menuPos.right !== undefined
+                ? { right: `${menuPos.right}px` }
+                : { left: `${menuPos.left ?? VIEWPORT_PAD}px` }),
               ...(menuPos.flipUp
                 ? { bottom: `${menuPos.bottom}px`, transformOrigin: 'bottom center' }
                 : { top: `${menuPos.top}px`, transformOrigin: 'top center' }),
             }}
             onClick={(e) => e.stopPropagation()}
             className={[
-              'z-[var(--z-popover)] min-w-[206px] max-h-[260px] overflow-y-auto rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+              'z-[var(--z-popover)] min-w-[206px] max-w-[260px] overflow-y-auto rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
               menuExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
             ].join(' ')}
           >

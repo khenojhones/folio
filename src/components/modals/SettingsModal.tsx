@@ -12,6 +12,7 @@ import type {
 } from '../../core/types';
 import { useFolio, type SettingsTab } from '../../state/folio-store';
 import { ModalShell } from './ModalShell';
+import { formatErr } from './modal-utils';
 
 const TABS: Array<{ key: SettingsTab; label: string }> = [
   { key: 'general', label: 'General' },
@@ -29,12 +30,6 @@ function formatBytes(bytes: number): string {
   const kb = bytes / 1024;
   if (kb < 1024) return `${kb.toFixed(1)} KB`;
   return `${(kb / 1024).toFixed(2)} MB`;
-}
-
-function formatErr(err: unknown, fallback: string): string {
-  if (typeof err === 'string' && err.trim()) return err;
-  if (err instanceof Error && err.message.trim()) return err.message;
-  return fallback;
 }
 
 export function SettingsModal() {

@@ -165,6 +165,16 @@ function createMockClient(seed?: {
         .filter((s) => s.item_id === itemId && s.deleted_at === null)
         .map((s) => structuredClone(s))
     ),
+    listSubtasksForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return subtasks
+        .filter((s) => activeIds.has(s.item_id) && s.deleted_at === null)
+        .map((s) => structuredClone(s));
+    }),
     upsertSubtask: vi.fn(async (subtask) => {
       const idx = subtasks.findIndex((s) => s.id === subtask.id);
       if (idx >= 0) {
@@ -184,6 +194,16 @@ function createMockClient(seed?: {
         .filter((e) => e.item_id === itemId)
         .map((e) => structuredClone(e))
     ),
+    listEventsForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return events
+        .filter((e) => e.tracker_id === trackerId && activeIds.has(e.item_id))
+        .map((e) => structuredClone(e));
+    }),
     appendEvent: vi.fn(async (event) => {
       events.push(structuredClone(event));
     }),

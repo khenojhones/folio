@@ -84,6 +84,9 @@ export function createTauriStorageClient(): StorageClient {
     listSubtasks(itemId: string): Promise<Subtask[]> {
       return invoke<Subtask[]>('list_subtasks', { itemId });
     },
+    listSubtasksForTracker(trackerId: string): Promise<Subtask[]> {
+      return invoke<Subtask[]>('list_subtasks_for_tracker', { trackerId });
+    },
     upsertSubtask(subtask: Subtask): Promise<void> {
       return invoke<void>('upsert_subtask', { subtask });
     },
@@ -93,6 +96,9 @@ export function createTauriStorageClient(): StorageClient {
 
     listEvents(itemId: string): Promise<ItemEvent[]> {
       return invoke<ItemEvent[]>('list_events', { itemId });
+    },
+    listEventsForTracker(trackerId: string): Promise<ItemEvent[]> {
+      return invoke<ItemEvent[]>('list_events_for_tracker', { trackerId });
     },
     appendEvent(event: ItemEvent): Promise<void> {
       return invoke<void>('append_event', { event });

@@ -716,6 +716,26 @@ pub fn list_subtasks(conn: &Connection, item_id: &str) -> Result<Vec<Subtask>, S
         .map_err(|e| format!("Failed to collect subtasks: {e}"))
 }
 
+pub fn list_subtasks_for_tracker(
+    conn: &Connection,
+    tracker_id: &str,
+) -> Result<Vec<Subtask>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT s.id, s.item_id, s.text, s.done, s.sort_order, s.deleted_at, s.updated_at
+             FROM subtasks s
+             INNER JOIN items i ON i.id = s.item_id
+             WHERE i.tracker_id = ?1 AND i.deleted_at IS NULL AND i.is_archived = 0 AND s.deleted_at IS NULL
+             ORDER BY s.item_id ASC, s.sort_order ASC, s.id ASC",
+        )
+        .map_err(|e| format!("Failed to prepare list_subtasks_for_tracker: {e}"))?;
+    let rows = stmt
+        .query_map([tracker_id], map_subtask)
+        .map_err(|e| format!("Failed to query tracker subtasks: {e}"))?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed to collect tracker subtasks: {e}"))
+}
+
 pub fn upsert_subtask(conn: &Connection, subtask: &Subtask) -> Result<(), String> {
     conn.execute(
         "INSERT INTO subtasks (id, item_id, text, done, sort_order, deleted_at, updated_at)
@@ -768,6 +788,26 @@ pub fn list_events(conn: &Connection, item_id: &str) -> Result<Vec<ItemEvent>, S
         .map_err(|e| format!("Failed to query events: {e}"))?;
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("Failed to collect events: {e}"))
+}
+
+pub fn list_events_for_tracker(
+    conn: &Connection,
+    tracker_id: &str,
+) -> Result<Vec<ItemEvent>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT e.id, e.item_id, e.tracker_id, e.event_type, e.message, e.actor_name, e.payload_json, e.created_at
+             FROM item_events e
+             INNER JOIN items i ON i.id = e.item_id
+             WHERE e.tracker_id = ?1 AND i.deleted_at IS NULL AND i.is_archived = 0
+             ORDER BY e.created_at DESC, e.rowid DESC",
+        )
+        .map_err(|e| format!("Failed to prepare list_events_for_tracker: {e}"))?;
+    let rows = stmt
+        .query_map([tracker_id], map_event)
+        .map_err(|e| format!("Failed to query tracker events: {e}"))?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed to collect tracker events: {e}"))
 }
 
 pub fn append_event(conn: &Connection, event: &ItemEvent) -> Result<(), String> {

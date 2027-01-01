@@ -151,10 +151,26 @@ function createMockClient(seed?: MockSeed) {
     listSubtasks: vi.fn(async (itemId) =>
       subtasks.filter((s) => s.item_id === itemId && s.deleted_at === null)
     ),
+    listSubtasksForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return subtasks.filter((s) => activeIds.has(s.item_id) && s.deleted_at === null);
+    }),
     upsertSubtask: vi.fn(async () => {}),
     softDeleteSubtask: vi.fn(async () => {}),
 
     listEvents: vi.fn(async (itemId) => events.filter((e) => e.item_id === itemId)),
+    listEventsForTracker: vi.fn(async (trackerId) => {
+      const activeIds = new Set(
+        items
+          .filter((i) => i.tracker_id === trackerId && i.deleted_at === null && i.is_archived === 0)
+          .map((i) => i.id)
+      );
+      return events.filter((e) => e.tracker_id === trackerId && activeIds.has(e.item_id));
+    }),
     appendEvent: vi.fn(async (event) => {
       events.push(structuredClone(event));
     }),
@@ -697,7 +713,72 @@ describe('Modals', () => {
       expect(mockSave).toHaveBeenCalledTimes(1);
     });
     expect(mock.client.setSetting).not.toHaveBeenCalledWith('excel_export_configs', expect.anything());
-    expect(mock.client.listEvents).not.toHaveBeenCalled();
+    expect(mock.client.listEventsForTracker).not.toHaveBeenCalled();
+    expect(mock.client.listSubtasksForTracker).not.toHaveBeenCalled();
     expect(mock.client.exportXlsxFile).not.toHaveBeenCalled();
+  });
+
+  it('ExcelExportModal exports Fixed column and Audit Log sheet using tracker-scoped batch queries', async () => {
+    const tracker = makeSampleTracker();
+    const item = makeSampleItem(tracker.id, 'review');
+    const event: ItemEvent = {
+      id: 'evt-batch-1',
+      item_id: item.id,
+      tracker_id: tracker.id,
+      event_type: 'created',
+      message: 'Logged permit request',
+      actor_name: 'Maria S.',
+      payload_json: null,
+      created_at: '2026-12-21T09:00:00+08:00',
+    };
+    mockSave.mockResolvedValue('C:\\Temp\\permits-audit.xlsx');
+
+    const mock = renderWithModal(
+      { trackers: [tracker], items: [item], events: [event] },
+      { type: 'excel_export', trackerId: tracker.id }
+    );
+    await openInitialModal();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Fixed Column' }));
+    fireEvent.change(screen.getByLabelText('Fixed value for Office / Unit'), {
+      target: { value: 'Permits Division' },
+    });
+    fireEvent.click(screen.getByLabelText(/Include Chain of Custody/i));
+    fireEvent.click(screen.getByRole('button', { name: /^Export \.xlsx$/i }));
+
+    await waitFor(() => {
+      expect(mock.client.exportXlsxFile).toHaveBeenCalledTimes(1);
+    });
+    expect(mock.client.listSubtasksForTracker).toHaveBeenCalledTimes(1);
+    expect(mock.client.listSubtasksForTracker).toHaveBeenCalledWith(tracker.id);
+    expect(mock.client.listEventsForTracker).toHaveBeenCalledTimes(1);
+    expect(mock.client.listEventsForTracker).toHaveBeenCalledWith(tracker.id);
+    expect(mock.client.listSubtasks).not.toHaveBeenCalled();
+    expect(mock.client.listEvents).not.toHaveBeenCalled();
+
+    const [, workbook] = (mock.client.exportXlsxFile as ReturnType<typeof vi.fn>)
+      .mock.calls[0] as [
+      string,
+      {
+        sheets: Array<{
+          name: string;
+          columns: Array<{ header: string }>;
+          rows: Array<Array<{ kind: string; value?: string }>>;
+        }>;
+      },
+    ];
+    expect(workbook.sheets).toHaveLength(2);
+    const fixedIdx = workbook.sheets[0].columns.findIndex((c) => c.header === 'Office / Unit');
+    expect(fixedIdx).toBeGreaterThanOrEqual(0);
+    expect(workbook.sheets[0].rows[0][fixedIdx]).toEqual({
+      kind: 'text',
+      value: 'Permits Division',
+    });
+    expect(workbook.sheets[1].name).toBe('Audit Log');
+    expect(workbook.sheets[1].rows[0].some((c) => c.value === 'Logged permit request')).toBe(true);
+
+    // Row drag must stay disabled by default so input text selection works.
+    const firstRow = document.querySelector('[data-col-row="true"]') as HTMLElement;
+    expect(firstRow.draggable).toBe(false);
   });
 });
