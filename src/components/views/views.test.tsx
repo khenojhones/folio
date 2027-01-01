@@ -489,11 +489,13 @@ describe('TableView', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(screen.getByTestId('selected-item').textContent).toBe('t-2');
 
-    // Inline status popover changes Permit Alpha from Received -> In Review
+    // Inline status popover portals to document.body and changes Permit Alpha from Received -> In Review
     const rowA = document.querySelector('[data-item-id="t-1"]') as HTMLElement;
     fireEvent.click(within(rowA).getByRole('button', { name: 'Received' }));
+    const listbox = screen.getByRole('listbox', { name: 'Select status' });
+    expect(listbox.parentElement).toBe(document.body);
     await act(async () => {
-      fireEvent.click(within(rowA).getByRole('option', { name: 'In Review' }));
+      fireEvent.click(within(listbox).getByRole('option', { name: 'In Review' }));
     });
     await waitFor(() => {
       expect(screen.getByTestId('item-statuses').textContent).toContain('t-1:review');

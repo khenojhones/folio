@@ -108,6 +108,23 @@ export function Topbar() {
 
       {/* Right: Secondary Controls + Far-Right Primary New Item Trigger */}
       <div className="flex items-center gap-1.5 shrink-0">
+        {/* Export Excel */}
+        {activeTracker && (
+          <button
+            type="button"
+            onClick={() => setActiveModal({ type: 'excel_export', trackerId: activeTracker.id })}
+            title="Export to Excel (.xlsx)"
+            aria-label="Export Excel (.xlsx)"
+            className="h-[28px] px-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors duration-[110ms] active:scale-[0.97]"
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+              <path d="M8 2.5V9.5M8 9.5L5.2 6.7M8 9.5L10.8 6.7" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M2.5 11V12.5C2.5 13.05 2.95 13.5 3.5 13.5H12.5C13.05 13.5 13.5 13.05 13.5 12.5V11" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+            </svg>
+            <span className="max-[640px]:hidden">Export Excel</span>
+          </button>
+        )}
+
         {/* Workspace Settings */}
         {activeTracker && (
           <button

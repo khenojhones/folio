@@ -253,6 +253,7 @@ describe('v1.1.0 UX flows', () => {
     expect(screen.queryByTitle(/Working calendar/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Maria S\./i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Export HTML report/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Export Excel/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Workspace settings/i })).toBeTruthy();
 
     const headerButtons = screen.getAllByRole('button');

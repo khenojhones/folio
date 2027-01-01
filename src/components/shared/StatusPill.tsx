@@ -1,7 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { TrackerStatus } from '../../core/types';
 import { StatusIcon } from './StatusIcon';
 import { useAnimatedPresence } from './useAnimatedPresence';
+
+const MENU_MIN_WIDTH = 206;
+const MENU_GAP = 5;
+const VIEWPORT_PAD = 8;
+
+interface MenuPosition {
+  left: number;
+  top?: number;
+  bottom?: number;
+  flipUp: boolean;
+}
 
 export interface StatusPillProps {
   status: TrackerStatus;
@@ -19,16 +31,49 @@ export function StatusPill({
   align = 'left',
 }: StatusPillProps) {
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const { mounted: menuMounted, exiting: menuExiting } = useAnimatedPresence(open, 120);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const interactive = Boolean(statuses && statuses.length > 0 && onSelect);
+
+  const computePosition = () => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const estHeight = Math.min(260, (statuses?.length ?? 1) * 32 + 12);
+    const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_PAD;
+    const spaceAbove = rect.top - MENU_GAP - VIEWPORT_PAD;
+    const flipUp = spaceBelow < estHeight && spaceAbove >= estHeight;
+
+    const rawLeft = align === 'right' ? rect.right - MENU_MIN_WIDTH : rect.left;
+    const maxLeft = Math.max(VIEWPORT_PAD, window.innerWidth - MENU_MIN_WIDTH - VIEWPORT_PAD);
+    const left = Math.max(VIEWPORT_PAD, Math.min(maxLeft, rawLeft));
+
+    if (flipUp) {
+      setMenuPos({ left, bottom: window.innerHeight - rect.top + MENU_GAP, flipUp: true });
+    } else {
+      setMenuPos({ left, top: rect.bottom + MENU_GAP, flipUp: false });
+    }
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    computePosition();
+  }, [open, align, statuses?.length]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
+      const target = e.target as Node;
+      if (
+        containerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
       }
+      setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -36,11 +81,21 @@ export function StatusPill({
         setOpen(false);
       }
     };
+    const onScroll = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+    };
+    const onResize = () => setOpen(false);
+
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
@@ -77,6 +132,7 @@ export function StatusPill({
       onClick={(e) => e.stopPropagation()}
     >
       <button
+        ref={triggerRef}
         type="button"
         data-status-id={status.id}
         aria-haspopup="listbox"
@@ -111,57 +167,68 @@ export function StatusPill({
         </svg>
       </button>
 
-      {menuMounted && (
-        <div
-          role="listbox"
-          data-overlay="popover"
-          aria-label="Select status"
-          className={[
-            'absolute top-[calc(100%+5px)] z-[var(--z-popover)] min-w-[206px] rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
-            menuExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
-            align === 'right' ? 'right-0' : 'left-0',
-          ].join(' ')}
-        >
-          {statuses?.map((option) => {
-            const selected = option.id === status.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                  if (!selected) {
-                    onSelect?.(option.id);
-                  }
-                }}
-                className={[
-                  'w-full px-2 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 transition-colors duration-[110ms]',
-                  selected
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                    : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]',
-                ].join(' ')}
-              >
-                <StatusIcon category={option.category} color={option.color} size={13} />
-                <span className="flex-1 truncate">{option.label}</span>
-                {selected && (
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M3.5 8.5L6.5 11.5L12.5 5"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {menuMounted &&
+        menuPos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            data-overlay="popover"
+            aria-label="Select status"
+            style={{
+              position: 'fixed',
+              left: `${menuPos.left}px`,
+              ...(menuPos.flipUp
+                ? { bottom: `${menuPos.bottom}px`, transformOrigin: 'bottom center' }
+                : { top: `${menuPos.top}px`, transformOrigin: 'top center' }),
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className={[
+              'z-[var(--z-popover)] min-w-[206px] max-h-[260px] overflow-y-auto rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] p-1',
+              menuExiting ? 'animate-popover-out pointer-events-none' : 'animate-popover-in',
+            ].join(' ')}
+          >
+            {statuses?.map((option) => {
+              const selected = option.id === status.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(false);
+                    if (!selected) {
+                      onSelect?.(option.id);
+                    }
+                  }}
+                  className={[
+                    'w-full px-2 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 transition-colors duration-[110ms]',
+                    selected
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                      : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]',
+                  ].join(' ')}
+                >
+                  <StatusIcon category={option.category} color={option.color} size={13} />
+                  <span className="flex-1 truncate">{option.label}</span>
+                  {selected && (
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M3.5 8.5L6.5 11.5L12.5 5"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
