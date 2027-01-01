@@ -2,7 +2,7 @@
 
 **Folio** *(Latin: leaf, sheet of paper, or numbered archival page)* is a private, local-first desktop work-in-progress tracker designed for both **software engineers** (defeating Day-3 abandonment and context amnesia) and **office staff** (tracking physical records and 3-7-20 working-day SLAs with zero cloud accounts).
 
-## Core Features (v1.2)
+## Core Features (v1.2.1)
 
 - **100% On-Device Storage:** Real SQLite database (`Documents/Folio_Vault/core.sqlite`) with FTS5 search, WAL safety, automatic pre-migration backups, soft-delete tombstones, and global `Ctrl+Z` Undo.
 - **Single-Workspace Purpose Navigation:** Guided full-screen 1-by-1 First-Run Setup configures one focused workspace tailored to your role, with trait-derived sidebar pages (*Today's Briefing*, *All [Records/Tasks/Entries]*, *Board*, *Deadlines*, *Codes & Print*, *Completed*). Opt into multiple workspaces anytime in *Settings → General*.
@@ -28,7 +28,7 @@
 - **Rust** (`rustup` / `rustc` / `cargo`)
 - **Visual Studio 2022 C++ Build Tools** (`Microsoft.VisualStudio.Workload.VCTools`)
 
-## Commands (Once Scaffolded)
+## Commands
 
 ```powershell
 npm install                                      # Install frontend deps
