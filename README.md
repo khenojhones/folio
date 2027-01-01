@@ -2,88 +2,111 @@
   <img src="public/favicon.svg" alt="Folio logo" width="96" height="96" />
   <h1>Folio</h1>
   <p>
-    <em>Latin: leaf, sheet of paper, or numbered archival page</em><br />
-    A privacy-first, 100% offline desktop work-in-progress tracker for office staff and software engineers.
+    <em>A private, 100% offline Windows app for office staff and engineers — track documents, deadlines, claim stubs, and daily tasks right on your computer.</em>
   </p>
 
   <p>
     <a href="https://github.com/khenojhones/folio/releases/latest"><img src="https://img.shields.io/github/v/release/khenojhones/folio?style=flat-square&color=BC5E34" alt="Latest Release" /></a>
-    <img src="https://img.shields.io/badge/100%25%20Offline-Zero%20Telemetry-2E7D32?style=flat-square" alt="100% Offline, Zero Telemetry" />
+    <img src="https://img.shields.io/badge/100%25%20Offline-No%20Cloud%20or%20Tracking-2E7D32?style=flat-square" alt="100% Offline, No Cloud or Tracking" />
     <a href="LICENSE"><img src="https://img.shields.io/github/license/khenojhones/folio?style=flat-square&color=2E3844" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square" alt="Platform: Windows x64" />
-    <img src="https://img.shields.io/badge/stack-Tauri%202%20%7C%20Rust%20%7C%20React%2019%20%7C%20SQLite-1A2129?style=flat-square" alt="Stack: Tauri 2, Rust, React 19, SQLite" />
+    <img src="https://img.shields.io/badge/platform-Windows%20PC-0078D4?style=flat-square" alt="Platform: Windows PC" />
   </p>
 
   <p>
     <a href="#download--install">Download</a> ·
     <a href="#privacy--security">Privacy &amp; Security</a> ·
     <a href="#features">Features</a> ·
-    <a href="#architecture--vault-layout">Architecture</a> ·
     <a href="#faq">FAQ</a> ·
-    <a href="#development">Development</a> ·
-    <a href="#contributing">Contributing</a>
+    <a href="#for-developers">For Developers</a>
   </p>
 </div>
 
 ---
 
-Folio helps **office staff** track physical records, 3-7-20 working-day SLAs, Control Codes, and printable Claim Stubs — and helps **software engineers** defeat Day-3 abandonment and context amnesia. All data stays strictly on your device in a local SQLite database, with zero cloud accounts, zero telemetry, and zero external network requests.
+Folio helps **office staff** track physical documents, 3-7-20 working-day deadlines, tracking codes, and printable claim stubs — and helps **software engineers** pick up ongoing tasks without losing track of where they stopped. Everything stays on your computer: no account to create, no internet required, and nothing ever sent to the cloud.
 
 ## Download & Install
 
-Grab the latest Windows build from [GitHub Releases](https://github.com/khenojhones/folio/releases/latest) (verified SHA-256 checksums are published in the release notes):
+Get the latest Windows version from [GitHub Releases](https://github.com/khenojhones/folio/releases/latest):
 
-| File | Type | Vault Location |
+| Download | Best For | Where Your Records Are Saved |
 | :--- | :--- | :--- |
-| `Folio_1.2.1_x64-setup.exe` | Windows x64 NSIS installer (current-user install) | `%USERPROFILE%\Documents\Folio_Vault\` |
-| `folio.exe` | Portable Windows x64 executable (no install) | `.\Folio_Vault\` beside the `.exe` when running in portable mode |
+| **Windows Installer (Recommended)**<br>`Folio_1.2.1_x64-setup.exe` | Most users. Double-click to install like any normal app (no admin password needed). | Your **Documents → Folio_Vault** folder |
+| **Windows Portable (No Install Needed)**<br>`folio.exe` | Running from a USB drive or any folder without installing. | A **Folio_Vault** folder right next to the app |
 
-> **Windows SmartScreen Note:** Release binaries are currently unsigned. On first launch, Windows SmartScreen may show an unrecognized app warning — click **More info → Run anyway** if you verified the SHA-256 checksum from this repository's Releases page, or build directly from source under [Development](#development).
+> **Windows SmartScreen Note:** Because Folio is a free independent app without a paid Microsoft signing certificate yet, Windows may show a blue *"Windows protected your PC"* popup the first time you open it. If you downloaded it directly from this repository's Releases page, click **More info → Run anyway** (optional SHA-256 verification instructions are included on the Releases page).
 
 ## Privacy & Security
 
-Folio is built for sensitive office records and private day-to-day work where cloud uploads are unwanted or prohibited:
+Folio is built for sensitive office records and personal work that should never be uploaded to the internet:
 
-| Layer | Protection |
-| :--- | :--- |
-| **Zero Network & Zero Telemetry** | No accounts, no cloud sync, no analytics, no update pings, and no external API calls. Fonts (`Instrument Sans`, `JetBrains Mono`) are vendored in `src/assets/fonts/`, icons are inline SVGs, and QR codes are generated locally via `uqr`. Tauri enforces a strict no-network CSP (`default-src 'self'`), so Folio works on air-gapped office PCs. |
-| **On-Device Vault** | All records live locally in SQLite (`core.sqlite`) with `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, soft-delete tombstones, and automatic pre-migration snapshots (newest 5 retained). |
-| **Encrypted `.folio` Backups** | Full workspace archives can be protected with **Argon2id + AES-256-GCM** encryption when you supply a passphrase, keeping offsite backups confidential. |
-| **Local Lock (Casual Screen Lock)** | An optional PIN lock hides the UI and blocks blind `Alt+Shift+Space` Quick Capture writes while locked. **Important:** Local Lock is a casual screen lock over plain `core.sqlite`, **not** full-disk encryption. Pair it with encrypted `.folio` exports or OS disk encryption (e.g., BitLocker) for encryption at rest. |
+- **Saved Only on Your PC:** Everything lives in a folder on your computer — no sign-in, no cloud server, and no subscription.
+- **Works Completely Offline:** Folio never connects to the internet, even for fonts, icons, or QR codes. It works on office PCs with no internet access at all.
+- **Automatic Safety Backups:** Folio automatically saves safety copies before updates (keeping the 5 most recent backups) and keeps deleted items in Trash instead of erasing them right away.
+- **Password-Protected Backup Files:** When you export a `.folio` backup file to move or store elsewhere, you can lock it with a strong password so nobody else can read it.
+- **Quick PIN Screen Lock (Honest Limit):** You can turn on a PIN lock to hide the app when stepping away from your desk (it also blocks the quick-entry shortcut while locked). Note that this is a **screen lock**, not full hard-drive encryption — use password-protected `.folio` backups or Windows BitLocker if you need files encrypted on disk.
 
-Full Content Security Policy enforced in `src-tauri/tauri.conf.json`:
-```text
-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost;
-```
+<details>
+<summary><strong>Technical security details (for IT &amp; developers)</strong></summary>
+
+- **No-network CSP** enforced in `src-tauri/tauri.conf.json`:
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost;`
+- **Zero external assets:** `Instrument Sans` and `JetBrains Mono` variable fonts are vendored locally under `src/assets/fonts/`, icons are inline SVGs, and QR codes are rendered offline via `uqr`.
+- **Encrypted archives:** Optional passphrase protection on `.folio` backups uses **Argon2id + AES-256-GCM**.
+- **Local database integrity:** SQLite (`core.sqlite`) with `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, soft-delete tombstones (`is_archived`, `deleted_at`) plus `purged_tombstones`, and automatic pre-migration snapshots pruned to the newest 5.
+- **Local Lock boundary:** Screen lock gates the UI and `Alt+Shift+Space` Quick Capture IPC writes while locked; `core.sqlite` remains unencrypted on disk.
+
+</details>
 
 ## Features
 
-### Workspace & Navigation
-- **Guided 1-by-1 First-Run Setup:** Configures one focused workspace tailored to your role in under 20 seconds.
-- **Single-Workspace Purpose Navigation:** Trait-derived sidebar pages (*Today's Briefing*, *All [Records/Tasks/Entries]*, *Board*, *Deadlines*, *Codes & Print*, *Completed*), with optional multi-workspace mode under *Settings → General*.
-- **Integrated Frameless Window:** Custom titlebar that dynamically centers on launch, with Light (*Warm Archival Vellum*) and Dark (*Obsidian Studio*) themes plus five Fountain Ink accents.
+### Simple Setup & Clean Layout
+- **20-Second Guided Setup:** Walks you through choosing a setup that fits your work, one simple step at a time.
+- **Only Shows Pages You Use:** Side menu adapts to what you turn on (*Today's Briefing*, *All Records/Tasks*, *Board*, *Deadlines*, *Codes & Print*, *Completed*). You can also enable multiple workspaces in *Settings → General*.
+- **Light & Dark Themes:** Switch between light (*Warm Archival Vellum*) and dark (*Obsidian Studio*) modes, plus five accent colors.
 
-### Composable Trait Engine
-Mix only the traits a workspace needs — disabled traits are omitted completely from the UI:
-- **Pipeline:** Status workflows across list and Kanban board views.
-- **Timekeeper (3-7-20 SLA):** Working-day SLA tracking anchored to your configured IANA timezone (default OS local / `Asia/Manila` UTC+08:00), with pause/resume support and working calendar holidays.
-- **Physical Bridge:** Sequential Control Codes (e.g., `D1-049`), offline QR codes, `@media print` Claim Stub / Release Slips (`58mm` / `80mm` thermal & standard paper), and batch A4 QR sticker sheets.
-- **Hierarchy:** Sub-items and completion progress badges.
-- **Metrics:** Priority levels and effort points.
+### Only the Tools You Need
+Turn off any feature you don't use and it disappears from the screen:
+- **Processing Stages & Board View:** Track each item from start to finish in a list or drag-friendly board.
+- **3-7-20 Working-Day Deadlines:** Automatically counts working days (skips weekends and holidays), with pause and resume when waiting on someone else.
+- **Tracking Codes, QR Codes & Printable Claim Stubs:** Auto-generates codes like `D1-049`, offline QR codes, printable claim/release slips (`58mm` / `80mm` receipt printers and standard paper), and sheet-ready A4 QR stickers.
+- **Checklists / Sub-items:** Break larger records or tasks into smaller steps with progress indicators.
+- **Priority & Effort Scores:** Flag urgent work and estimate effort when helpful.
 
-### Fast Capture & Context Recovery
-- **Centered Capture Modal (`N`):** Inline token parsing (`@3d`, `@7d`, `@20d`, `@5pts`, `@high`, `@yesterday`), *Where I Left Off* context note, and *Create another* batch mode.
-- **Global OS Quick Capture (`Alt+Shift+Space`):** Floating desktop capture bar accessible from any app (requires unlocking first when Local Lock is enabled).
-- **Command Palette (`Ctrl+K`) & FTS5 Search:** Instant full-text search across items and custom-field values.
-- **Audit-Safe Undo (`Ctrl+Z`):** Appends compensating `reverted` events to `item_events` instead of erasing history.
+### Quick Entry & Never Lose Your Place
+- **Fast Entry Window (`N`):** Add items in seconds with optional quick tags (`@3d`, `@7d`, `@20d`, `@5pts`, `@high`, `@yesterday`), a 1-line *"Where I Left Off"* note, and a *"Create another"* toggle for batch logging.
+- **Quick Entry From Anywhere (`Alt+Shift+Space`):** Pop open a compact input bar over any Windows app to jot something down without switching windows (asks for your PIN first if locked).
+- **Instant Search (`Ctrl+K`):** Jump to any record, task, or setting right away.
+- **Undo That Keeps Your History (`Ctrl+Z`):** Reverts accidental edits while keeping a clear trail of what changed in the activity log.
 
-### Portability & Reporting
-- **`.folio` Full Archive:** Export and restore your workspace with optional **Argon2id + AES-256-GCM** encryption.
-- **`.folio-patch` Delta Exchange:** Sync incremental changes between devices offline with tombstone awareness.
-- **`.blueprint.json` Templates:** Share structure-only workspace configurations with zero item data.
-- **Read-Only HTML Manager Reports:** Generate self-contained, single-file reports ready to print or share.
+### Backups, Offline Sharing & Printable Reports
+- **Full Backup Files (`.folio`):** Save and restore your entire workspace — with optional password encryption.
+- **Offline Updates Between PCs (`.folio-patch`):** Share only recent changes between computers without needing the internet.
+- **Blank Workspace Templates (`.blueprint.json`):** Share your setup and columns with teammates without including any private records.
+- **Printable Manager Reports:** Export a clean, single-file HTML summary ready to print or attach to an email.
 
-## Architecture & Vault Layout
+## FAQ
+
+#### Why is it called "Folio"?
+In bookmaking and offices, a *folio* is a single sheet of paper or numbered page in a ledger. It reflects the goal of the app: calm, organized, numbered records that stay on your desk and under your control.
+
+#### Where are my records saved, and how do I move them to another PC?
+If you used the installer, your records live in **Documents → Folio_Vault**. If you used the portable version, they live in a **Folio_Vault** folder right next to `folio.exe`. Open *Settings → Trash & Maintenance → Advanced Storage Info* to view or change the folder, or export a `.folio` backup file to move your records to another computer.
+
+#### Does Folio ever use the internet?
+No. Every font, icon, and QR code generator is built directly into the app, and Folio is blocked from making external network requests.
+
+#### Does the PIN lock encrypt my hard drive?
+No. The PIN lock hides the screen from casual onlookers and blocks quick-entry writes while locked, but the database file on your computer stays unencrypted. If you need encrypted files on disk, use password-protected `.folio` backup exports or Windows BitLocker.
+
+#### Why does Windows show a blue warning screen when I open the installer?
+Windows shows *"Windows protected your PC"* for new apps that don't yet have a paid Microsoft signing certificate. If you downloaded Folio from this repository's [Releases](https://github.com/khenojhones/folio/releases/latest) page, click **More info → Run anyway** (or build it yourself using the developer steps below).
+
+## For Developers
+
+Built with **Tauri 2**, **Rust**, **SQLite (WAL + FTS5)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**.
+
+### Architecture & Vault Layout
 
 ```mermaid
 flowchart LR
@@ -93,8 +116,8 @@ flowchart LR
   Rust --> DB["Local SQLite Vault (WAL + FTS5 + Backups)"]
 ```
 
-- **Pure Core Separation:** `src/core/` contains zero Tauri, DOM, or browser storage imports so business logic runs cleanly in Vitest.
-- **SQLite Integrity:** `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, soft-delete tombstones (`is_archived`, `deleted_at`) plus `purged_tombstones`, and automatic pre-migration snapshots pruned to the newest 5.
+- **Pure Core Separation:** `src/core/` has zero Tauri, DOM, or browser storage imports so business logic runs directly in Vitest.
+- **SQLite Integrity:** `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, soft-delete tombstones, and automatic pre-migration backups (newest 5 retained).
 
 ```text
 %USERPROFILE%\Documents\Folio_Vault\   (or .\Folio_Vault\ beside portable .exe)
@@ -103,25 +126,6 @@ flowchart LR
 ├── backups/                           # Automatic snapshots (newest 5 retained)
 └── (blobs.sqlite)                     # Reserved for future attachments
 ```
-
-## FAQ
-
-#### Why the name "Folio"?
-In archival and bookmaking terms, a *folio* is a single leaf, sheet of paper, or numbered page. It reflects the app's goal: calm, durable, numbered records that stay on your desk and under your control.
-
-#### Where is my data stored and how do I move it?
-Your database lives in `%USERPROFILE%\Documents\Folio_Vault\core.sqlite` (or `.\Folio_Vault\` beside the portable `folio.exe`). Open *Settings → Trash & Maintenance → Advanced Storage Info* to inspect or change the vault folder, or export a `.folio` archive to move between machines.
-
-#### Does Folio ever connect to the internet?
-No. All fonts, icons, and QR generation are bundled locally, and Tauri enforces a strict no-network Content Security Policy.
-
-#### Is Local Lock full-disk encryption?
-No. Local Lock prevents casual shoulder-surfing inside the app UI and blocks Quick Capture writes while locked, but `core.sqlite` itself remains unencrypted on disk. Use encrypted `.folio` exports (Argon2id + AES-256-GCM) or OS-level disk encryption if you need encryption at rest.
-
-#### Why does Windows SmartScreen warn when opening the installer?
-The Windows builds are currently unsigned because they do not use a paid code-signing certificate. Click **More info → Run anyway** after verifying the SHA-256 checksum on this repository's [Releases](https://github.com/khenojhones/folio/releases/latest) page, or compile from source below.
-
-## Development
 
 ### Prerequisites (Windows)
 - **Node.js** LTS (`>= 20`, tested on `26.x`) & `npm`
@@ -148,17 +152,16 @@ npm run tauri build                              # Build Windows NSIS installer 
 | [docs/superpowers/specs/2026-12-27-folio-design.md](docs/superpowers/specs/2026-12-27-folio-design.md) | Product & architecture specification (schema, file formats, scope boundaries) |
 | [docs/superpowers/plans/2026-12-27-folio-v1.md](docs/superpowers/plans/2026-12-27-folio-v1.md) | Original 10-task TDD implementation plan across 5 execution waves |
 
-## Contributing
+### Contributing
 
 Contributions are welcome:
 1. Open an issue or pull request describing the change and why it helps.
 2. Follow the architectural and offline-first invariants in [AGENTS.md](AGENTS.md) and visual contracts in [DESIGN.md](DESIGN.md).
-3. Run the verification suite before submitting:
-   `npm run test`, `cargo test --manifest-path src-tauri/Cargo.toml`, and `npm run build`.
+3. Run `npm run test`, `cargo test --manifest-path src-tauri/Cargo.toml`, and `npm run build` before submitting.
 
 **AI-assisted contributions** are welcome, provided a human personally reviews every line, runs the verification suite, and can answer review questions about the change.
 
-## License
+### License
 
 Folio is licensed under the [MIT License](LICENSE).
 
