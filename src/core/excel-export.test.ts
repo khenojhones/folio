@@ -200,10 +200,6 @@ describe('excel-export', () => {
     });
 
     expect(spec.sheets).toHaveLength(2);
-    expect(spec.sheets[0].title).toBe('Core API');
-    expect(spec.sheets[0].subtitle).toContain('1 record');
-    expect(spec.sheets[0].subtitle).toContain('Asia/Manila');
-
     const row = spec.sheets[0].rows[0];
     expect(row[0]).toEqual({ kind: 'text', value: '=SUM(A1:A2)', quote_prefix: true });
     expect(row[1]).toEqual({ kind: 'number', value: 5 });
@@ -215,8 +211,6 @@ describe('excel-export', () => {
     expect(row[7]).toEqual({ kind: 'text', value: 'IT' });
 
     expect(spec.sheets[1].name).toBe('Audit Log');
-    expect(spec.sheets[1].title).toBe('Core API — Audit Log');
-    expect(spec.sheets[1].subtitle).toContain('1 event');
     expect(spec.sheets[1].rows).toHaveLength(1);
   });
 

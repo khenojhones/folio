@@ -144,8 +144,6 @@ export interface ExcelColumnSpec {
 
 export interface ExcelSheetSpec {
   name: string;
-  title?: string;
-  subtitle?: string;
   columns: ExcelColumnSpec[];
   rows: ExcelCellValue[][];
 }

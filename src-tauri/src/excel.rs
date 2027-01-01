@@ -13,7 +13,6 @@ const DEFAULT_ROW_HEIGHT: f64 = 22.0;
 const COLOR_HEADER_BG: u32 = 0x26303C;
 const COLOR_HEADER_FG: u32 = 0xFFFFFF;
 const COLOR_TITLE_FG: u32 = 0x1A2129;
-const COLOR_SUBTITLE_FG: u32 = 0x5F6A77;
 const COLOR_ZEBRA_BG: u32 = 0xFAF8F4;
 const COLOR_BORDER: u32 = 0xE5E0D8;
 
@@ -25,10 +24,6 @@ pub struct WorkbookSpec {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SheetSpec {
     pub name: String,
-    #[serde(default)]
-    pub title: Option<String>,
-    #[serde(default)]
-    pub subtitle: Option<String>,
     pub columns: Vec<ColumnSpec>,
     pub rows: Vec<Vec<CellValue>>,
 }
@@ -80,8 +75,6 @@ pub enum CellValue {
 }
 
 struct StyleSet {
-    title: Format,
-    subtitle: Format,
     header: Format,
     body: [Format; 2],
     body_wrap: [Format; 2],
@@ -130,19 +123,6 @@ fn tone_format(bg: u32, fg: u32, bold: bool) -> Format {
 
 impl StyleSet {
     fn new() -> Self {
-        let title = Format::new()
-            .set_font_name(FONT_NAME)
-            .set_font_size(14)
-            .set_bold()
-            .set_font_color(Color::RGB(COLOR_TITLE_FG))
-            .set_align(FormatAlign::VerticalCenter);
-
-        let subtitle = Format::new()
-            .set_font_name(FONT_NAME)
-            .set_font_size(9.5)
-            .set_font_color(Color::RGB(COLOR_SUBTITLE_FG))
-            .set_align(FormatAlign::VerticalCenter);
-
         let header = Format::new()
             .set_font_name(FONT_NAME)
             .set_font_size(10)
@@ -158,8 +138,6 @@ impl StyleSet {
         let body_odd = base_body_format(true);
 
         Self {
-            title,
-            subtitle,
             header,
             body: [body_even.clone(), body_odd.clone()],
             body_wrap: [
@@ -291,42 +269,7 @@ pub fn write_workbook_to_path(dest_path: &Path, spec: &WorkbookSpec) -> Result<(
         }
 
         let last_col = (col_count - 1) as u16;
-        let has_banner = sheet_spec
-            .title
-            .as_deref()
-            .map(|s| !s.trim().is_empty())
-            .unwrap_or(false);
-
-        let header_row: u32 = if has_banner {
-            let title_text = sheet_spec.title.as_deref().unwrap_or("").trim();
-            ws.set_row_height(0, 26.0)
-                .map_err(|e| format!("Failed to set title row height: {e}"))?;
-            if last_col > 0 {
-                ws.merge_range(0, 0, 0, last_col, title_text, &styles.title)
-                    .map_err(|e| format!("Failed to write title banner: {e}"))?;
-            } else {
-                ws.write_string_with_format(0, 0, title_text, &styles.title)
-                    .map_err(|e| format!("Failed to write title cell: {e}"))?;
-            }
-
-            if let Some(sub) = sheet_spec.subtitle.as_deref().filter(|s| !s.trim().is_empty()) {
-                ws.set_row_height(1, 18.0)
-                    .map_err(|e| format!("Failed to set subtitle row height: {e}"))?;
-                if last_col > 0 {
-                    ws.merge_range(1, 0, 1, last_col, sub.trim(), &styles.subtitle)
-                        .map_err(|e| format!("Failed to write subtitle banner: {e}"))?;
-                } else {
-                    ws.write_string_with_format(1, 0, sub.trim(), &styles.subtitle)
-                        .map_err(|e| format!("Failed to write subtitle cell: {e}"))?;
-                }
-            }
-
-            ws.set_row_height(2, 8.0)
-                .map_err(|e| format!("Failed to set spacer row height: {e}"))?;
-            3
-        } else {
-            0
-        };
+        let header_row: u32 = 0;
 
         ws.set_row_height(header_row, 26.0)
             .map_err(|e| format!("Failed to set header row height: {e}"))?;
@@ -489,8 +432,6 @@ mod tests {
             sheets: vec![
                 SheetSpec {
                     name: "Permits: Desk/1".to_string(),
-                    title: Some("Permits & Licensing".to_string()),
-                    subtitle: Some("Exported Jan 1, 2027 4:00 PM (Asia/Manila) · 2 records".to_string()),
                     columns: vec![
                         ColumnSpec { header: "Control No.".to_string(), width: 14.0 },
                         ColumnSpec { header: "Title".to_string(), width: 32.0 },
@@ -523,8 +464,6 @@ mod tests {
                 },
                 SheetSpec {
                     name: "Audit Log".to_string(),
-                    title: Some("Permits & Licensing — Audit Log".to_string()),
-                    subtitle: Some("Chain of Custody · 1 event (Asia/Manila)".to_string()),
                     columns: vec![
                         ColumnSpec { header: "Code".to_string(), width: 12.0 },
                         ColumnSpec { header: "Event".to_string(), width: 18.0 },
@@ -546,13 +485,11 @@ mod tests {
     }
 
     #[test]
-    fn test_single_column_banner_sheet_succeeds() {
+    fn test_single_column_sheet_succeeds() {
         let tmp = std::env::temp_dir().join(format!("folio_excel_1col_{}.xlsx", Uuid::new_v4()));
         let spec = WorkbookSpec {
             sheets: vec![SheetSpec {
                 name: "Titles".to_string(),
-                title: Some("Single Column".to_string()),
-                subtitle: Some("1 record".to_string()),
                 columns: vec![ColumnSpec { header: "Title".to_string(), width: 24.0 }],
                 rows: vec![vec![CellValue::Text {
                     value: "Permit".to_string(),
@@ -563,7 +500,7 @@ mod tests {
             }],
         };
 
-        write_workbook_to_path(&tmp, &spec).expect("1-column banner xlsx should succeed");
+        write_workbook_to_path(&tmp, &spec).expect("1-column xlsx should succeed");
         let _ = fs::remove_file(&tmp);
     }
 }

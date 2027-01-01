@@ -1,5 +1,4 @@
 import { TZDate } from '@date-fns/tz';
-import { formatDisplayTimestamp } from './datetime';
 import { evaluateItemSla } from './sla-engine';
 import type {
   CalendarConfig,
@@ -465,14 +464,9 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
     });
   });
 
-  const exportedAtText = formatDisplayTimestamp(nowIso, tz) || nowIso;
-  const recordWord = items.length === 1 ? 'record' : 'records';
-
   const sheets: ExcelSheetSpec[] = [
     {
       name: tracker.name,
-      title: stripControlChars(tracker.name),
-      subtitle: `Exported ${exportedAtText} (${tz}) · ${items.length} ${recordWord}`,
       columns: computeColumnSpecs(enabledCols, rows),
       rows,
     },
@@ -501,11 +495,8 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
         ]);
       }
     }
-    const eventWord = auditRows.length === 1 ? 'event' : 'events';
     sheets.push({
       name: 'Audit Log',
-      title: `${stripControlChars(tracker.name)} — Audit Log`,
-      subtitle: `Chain of Custody · ${auditRows.length} ${eventWord} (${tz})`,
       columns: computeColumnSpecs(auditCols, auditRows),
       rows: auditRows,
     });
