@@ -114,9 +114,17 @@ export interface ExcelExportConfig {
   includeAudit: boolean;
 }
 
+export type ExcelCellTone = 'ok' | 'warn' | 'danger' | 'muted';
+
 export type ExcelCellValue =
   | { kind: 'empty' }
-  | { kind: 'text'; value: string; quote_prefix?: boolean }
+  | {
+      kind: 'text';
+      value: string;
+      quote_prefix?: boolean;
+      tone?: ExcelCellTone;
+      wrap?: boolean;
+    }
   | { kind: 'number'; value: number }
   | { kind: 'date'; year: number; month: number; day: number }
   | {
@@ -136,6 +144,8 @@ export interface ExcelColumnSpec {
 
 export interface ExcelSheetSpec {
   name: string;
+  title?: string;
+  subtitle?: string;
   columns: ExcelColumnSpec[];
   rows: ExcelCellValue[][];
 }

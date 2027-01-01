@@ -200,6 +200,10 @@ describe('excel-export', () => {
     });
 
     expect(spec.sheets).toHaveLength(2);
+    expect(spec.sheets[0].title).toBe('Core API');
+    expect(spec.sheets[0].subtitle).toContain('1 record');
+    expect(spec.sheets[0].subtitle).toContain('Asia/Manila');
+
     const row = spec.sheets[0].rows[0];
     expect(row[0]).toEqual({ kind: 'text', value: '=SUM(A1:A2)', quote_prefix: true });
     expect(row[1]).toEqual({ kind: 'number', value: 5 });
@@ -211,7 +215,40 @@ describe('excel-export', () => {
     expect(row[7]).toEqual({ kind: 'text', value: 'IT' });
 
     expect(spec.sheets[1].name).toBe('Audit Log');
+    expect(spec.sheets[1].title).toBe('Core API — Audit Log');
+    expect(spec.sheets[1].subtitle).toContain('1 event');
     expect(spec.sheets[1].rows).toHaveLength(1);
+  });
+
+  it('assigns semantic tones for SLA status and priority and wraps long titles', () => {
+    const tracker = createTrackerFromPreset('office_sla', 'Permits', 'terracotta', '2027-01-01T08:00:00+08:00');
+    const longTitle = 'Comprehensive Environmental Compliance Endorsement for Solar Rooftop Array Phase Two';
+    const item = makeItem(tracker.id, 'i-urgent', {
+      title: longTitle,
+      priority: 'urgent',
+      status_id: tracker.statuses.find((s) => s.category === 'active')!.id,
+      sla_tier: tracker.sla_rules.defaultTier,
+      sla_started_at: '2026-12-20T09:00:00+08:00',
+      sla_due_at: '2026-12-23T09:00:00+08:00',
+    });
+
+    const spec = buildWorkbookSpec({
+      tracker,
+      items: [item],
+      columns: [
+        { id: 'builtin:title', kind: 'builtin', label: 'Title', enabled: true },
+        { id: 'builtin:priority', kind: 'builtin', label: 'Priority', enabled: true },
+        { id: 'builtin:sla_status', kind: 'builtin', label: 'SLA Status', enabled: true },
+      ],
+      calendar: { ...DEFAULT_CALENDAR_CONFIG, iana_timezone: 'Asia/Manila' },
+      nowIso: '2027-01-01T14:00:00+08:00',
+      includeAudit: false,
+    });
+
+    const [titleCell, priorityCell, slaCell] = spec.sheets[0].rows[0];
+    expect(titleCell).toMatchObject({ kind: 'text', wrap: true });
+    expect(priorityCell).toEqual({ kind: 'text', value: 'Urgent', tone: 'danger' });
+    expect(slaCell).toEqual({ kind: 'text', value: 'Overdue', tone: 'danger' });
   });
 
   it('treats empty or whitespace numeric custom field values as empty, preserving literal 0', () => {

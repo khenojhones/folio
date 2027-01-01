@@ -1,7 +1,9 @@
 import { TZDate } from '@date-fns/tz';
+import { formatDisplayTimestamp } from './datetime';
 import { evaluateItemSla } from './sla-engine';
 import type {
   CalendarConfig,
+  ExcelCellTone,
   ExcelCellValue,
   ExcelColumnConfig,
   ExcelColumnSpec,
@@ -20,8 +22,8 @@ const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g;
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const MIN_COL_WIDTH = 12;
-const MAX_COL_WIDTH = 48;
+const MIN_COL_WIDTH = 13;
+const MAX_COL_WIDTH = 56;
 
 export function stripControlChars(value: string): string {
   return value.replace(CONTROL_CHARS_RE, '');
@@ -31,14 +33,23 @@ export function needsFormulaNeutralization(value: string): boolean {
   return FORMULA_PREFIX_RE.test(value);
 }
 
-function makeTextCell(raw: string): ExcelCellValue {
+function makeTextCell(
+  raw: string,
+  options?: { tone?: ExcelCellTone; wrapThreshold?: number }
+): ExcelCellValue {
   const cleaned = stripControlChars(raw);
   if (cleaned.length === 0) {
     return { kind: 'empty' };
   }
-  return needsFormulaNeutralization(cleaned)
-    ? { kind: 'text', value: cleaned, quote_prefix: true }
-    : { kind: 'text', value: cleaned };
+  const wrapThreshold = options?.wrapThreshold ?? 48;
+  const shouldWrap = cleaned.length > wrapThreshold || cleaned.includes('\n');
+  return {
+    kind: 'text',
+    value: cleaned,
+    ...(needsFormulaNeutralization(cleaned) ? { quote_prefix: true } : {}),
+    ...(options?.tone ? { tone: options.tone } : {}),
+    ...(shouldWrap ? { wrap: true } : {}),
+  };
 }
 
 function toLocalYmd(ms: number, tz: string): string {
@@ -99,32 +110,66 @@ function cellDisplayWidth(cell: ExcelCellValue): number {
   switch (cell.kind) {
     case 'empty':
       return 0;
-    case 'text':
-      return cell.value.length;
+    case 'text': {
+      const longestLine = cell.value
+        .split('\n')
+        .reduce((max, line) => Math.max(max, line.length), 0);
+      return Math.ceil(longestLine * 1.12) + 3;
+    }
     case 'number':
-      return String(cell.value).length;
+      return String(cell.value).length + 4;
     case 'date':
-      return 12; // "mmm d, yyyy"
+      return 14; // "mmm d, yyyy"
     case 'datetime':
-      return 21; // "mmm d, yyyy h:mm AM"
+      return 23; // "mmm d, yyyy h:mm AM/PM"
   }
 }
 
 function computeColumnSpecs(columns: ExcelColumnConfig[], rows: ExcelCellValue[][]): ExcelColumnSpec[] {
   return columns.map((col, idx) => {
-    let maxLen = col.label.length + 2;
+    const header = stripControlChars(col.label.trim() || 'Column');
+    let maxLen = Math.ceil(header.length * 1.1) + 6; // Room for AutoFilter chevron
     for (const row of rows) {
       const cell = row[idx];
       if (!cell) continue;
       const len = cellDisplayWidth(cell);
       if (len > maxLen) maxLen = len;
     }
-    const width = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, maxLen + 2));
+    const width = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, maxLen));
     return {
-      header: stripControlChars(col.label.trim() || 'Column'),
+      header,
       width,
     };
   });
+}
+
+function slaStateTone(state: string): ExcelCellTone | undefined {
+  switch (state) {
+    case 'breach':
+      return 'danger';
+    case 'warn':
+      return 'warn';
+    case 'ok':
+    case 'met':
+      return 'ok';
+    case 'paused':
+      return 'muted';
+    default:
+      return undefined;
+  }
+}
+
+function priorityTone(priority: Item['priority']): ExcelCellTone | undefined {
+  switch (priority) {
+    case 'urgent':
+      return 'danger';
+    case 'high':
+      return 'warn';
+    case 'low':
+      return 'muted';
+    default:
+      return undefined;
+  }
 }
 
 function slaStateLabel(state: string): string {
@@ -379,17 +424,21 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
         case 'builtin:code':
           return makeTextCell(item.code);
         case 'builtin:title':
-          return makeTextCell(item.title);
+          return makeTextCell(item.title, { wrapThreshold: 42 });
         case 'builtin:status':
           return makeTextCell(statusById.get(item.status_id)?.label ?? item.status_id);
         case 'builtin:priority':
-          return makeTextCell(priorityLabel(item.priority));
+          return makeTextCell(priorityLabel(item.priority), {
+            tone: priorityTone(item.priority),
+          });
         case 'builtin:sla_tier':
           return makeTextCell(
             item.sla_tier ? (tierByKey.get(item.sla_tier)?.label ?? item.sla_tier) : ''
           );
         case 'builtin:sla_status':
-          return makeTextCell(slaSnapshot ? slaStateLabel(slaSnapshot.state) : '');
+          return makeTextCell(slaSnapshot ? slaStateLabel(slaSnapshot.state) : '', {
+            tone: slaSnapshot ? slaStateTone(slaSnapshot.state) : undefined,
+          });
         case 'builtin:sla_due_at':
           return toLocalDatetimeCell(item.sla_due_at, tz);
         case 'builtin:sla_completed_at':
@@ -405,7 +454,7 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
           return makeTextCell(`${done}/${subs.length}`);
         }
         case 'builtin:last_context_note':
-          return makeTextCell(item.last_context_note);
+          return makeTextCell(item.last_context_note, { wrapThreshold: 42 });
         case 'builtin:created_at':
           return toLocalDatetimeCell(item.created_at, tz);
         case 'builtin:updated_at':
@@ -416,9 +465,14 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
     });
   });
 
+  const exportedAtText = formatDisplayTimestamp(nowIso, tz) || nowIso;
+  const recordWord = items.length === 1 ? 'record' : 'records';
+
   const sheets: ExcelSheetSpec[] = [
     {
       name: tracker.name,
+      title: stripControlChars(tracker.name),
+      subtitle: `Exported ${exportedAtText} (${tz}) · ${items.length} ${recordWord}`,
       columns: computeColumnSpecs(enabledCols, rows),
       rows,
     },
@@ -439,7 +493,7 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
       for (const evt of events) {
         auditRows.push([
           makeTextCell(item.code),
-          makeTextCell(item.title),
+          makeTextCell(item.title, { wrapThreshold: 42 }),
           toLocalDatetimeCell(evt.created_at, tz),
           makeTextCell(evt.event_type),
           makeTextCell(evt.message),
@@ -447,8 +501,11 @@ export function buildWorkbookSpec(input: BuildWorkbookSpecInput): WorkbookSpec {
         ]);
       }
     }
+    const eventWord = auditRows.length === 1 ? 'event' : 'events';
     sheets.push({
       name: 'Audit Log',
+      title: `${stripControlChars(tracker.name)} — Audit Log`,
+      subtitle: `Chain of Custody · ${auditRows.length} ${eventWord} (${tz})`,
       columns: computeColumnSpecs(auditCols, auditRows),
       rows: auditRows,
     });
